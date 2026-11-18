@@ -143,4 +143,14 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--duckdb-only", action="store_true",
+                    help="only (re)build data/processed/cctv.duckdb from the Parquet tables (~10 s); "
+                         "the data bundle leaves the .duckdb file out because it duplicates them")
+    if ap.parse_args().duckdb_only:
+        config.ensure_dirs()
+        to_duckdb()
+    else:
+        run()

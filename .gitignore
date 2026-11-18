@@ -9,6 +9,11 @@ data/external/osm_cache/
 data/external/*.log
 data/external/*.err
 data/interim/*.log
+
+# Data bundle: the zip, and the two files it adds to data/
+dist/
+data/MANIFEST.json
+data/BUNDLE_README.md
 !data/**/README.md
 
 # Model weights (downloaded automatically by Ultralytics)
