@@ -1,7 +1,7 @@
 # Python 3.12. GPU build of PyTorch (CUDA 12.4); on a CPU-only machine drop the --index-url line
 # and install plain `torch torchvision` (detection then takes a few hours instead of ~25 minutes).
 --extra-index-url https://download.pytorch.org/whl/cu124
-torch==2.6.0+cu124
+torch==2.13.0
 torchvision==0.21.0+cu124
 
 # Pipeline
