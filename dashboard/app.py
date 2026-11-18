@@ -17,7 +17,7 @@ import pydeck as pdk
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from analysis import style, topics  # noqa: E402
+from analysis import photos, style, topics  # noqa: E402
 from pipeline import config, detect  # noqa: E402
 
 st.set_page_config(page_title="Bangkok CCTV traffic", page_icon="🚦", layout="wide")
@@ -322,10 +322,16 @@ with tab_cam:
         fig.update_layout(legend=dict(orientation="h", y=-0.3))
         st.plotly_chart(fig_style(fig, "Vehicles per frame by hour"), width="stretch")
     with right:
-        ts = st.select_slider("Photo", options=one.sort_values("timestamp").image_id.tolist(),
-                              format_func=lambda i: pd.Timestamp(i.split("_", 1)[1].replace("_", " ")).strftime("%a %d %b %H:%M"))
+        # With the data bundle only a sample of photos is on disk: offer those, and say so.
+        on_disk = one[one.path.map(photos.exists)]
+        frames = (on_disk if len(on_disk) else one).sort_values("timestamp").image_id.tolist()
+        if len(on_disk) < len(one):
+            st.caption(f"{len(on_disk)} of {len(one)} photos of this camera are on this computer (data-bundle sample). "
+                       "Unzip the course photo zip into `data/raw/` to browse them all.")
+        label = lambda i: pd.Timestamp(i.split("_", 1)[1].replace("_", " ")).strftime("%a %d %b %H:%M")  # noqa: E731
+        ts = st.select_slider("Photo", options=frames, format_func=label) if len(frames) > 1 else frames[0]
         r = one.set_index("image_id").loc[ts]
-        im = cv2.imdecode(np.fromfile(str(config.RAW / r.path), np.uint8), cv2.IMREAD_COLOR)
+        im = photos.read(r.path, rgb=False)  # BGR, because cv2 draws the boxes below
         bx = pd.read_parquet(config.BOXES, filters=[("image_id", "==", ts)])
         bx = bx[bx.conf >= bx.cls.map(config.CLASS_CONF).fillna(config.YOLO_CONF)]
         col = {"car": style.VEHICLE["car"], "motorcycle": style.VEHICLE["two_wheeler"], "bicycle": style.VEHICLE["two_wheeler"],

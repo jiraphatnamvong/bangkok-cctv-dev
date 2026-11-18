@@ -12,7 +12,7 @@ import sys; sys.path.insert(0, "..")
 import pandas as pd, numpy as np, matplotlib.pyplot as plt, cv2
 from scipy import stats
 from pipeline import config, detect
-from analysis import style
+from analysis import photos, style
 style.use()
 
 sample = pd.read_csv(config.LABELS / "label_sample.csv")
@@ -107,7 +107,7 @@ fig, axes = plt.subplots(1, 3, figsize=(12, 3.6))
 colour = {"car": style.VEHICLE["car"], "motorcycle": style.VEHICLE["two_wheeler"], "bicycle": style.VEHICLE["two_wheeler"],
           "person": style.VEHICLE["two_wheeler"], "bus": style.VEHICLE["heavy"], "truck": style.VEHICLE["heavy"]}
 for ax, (_, r) in zip(axes, show.iterrows()):
-    img = cv2.imdecode(np.fromfile(str(config.RAW / r.path), np.uint8), 1)[..., ::-1].copy()
+    img = photos.read(r.path)
     bx = boxes[(boxes.image_id == r.image_id) & (boxes.conf >= boxes.cls.map(config.CLASS_CONF).fillna(config.YOLO_CONF))]
     ax.imshow(img)
     for _, b in bx.iterrows():

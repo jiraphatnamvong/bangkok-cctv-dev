@@ -80,14 +80,10 @@ print("\ncameras with the most unusable frames:\n", per_cam.head(5).to_string())
 
 # %%
 import cv2
-examples = [("White offline page (blank)", d[d.is_blank].iloc[0]),
-            ("Test card (off-size)", d[d.frame_size == "246x205"].iloc[0]),
-            ("Cut-off JPEG (corrupt)", d[d.is_corrupt].iloc[0]),
-            ("Normal frame", d[d.usable & (d.lighting == "day")].iloc[500])]
+from analysis import photos
 fig, axes = plt.subplots(1, 4, figsize=(12, 2.9))
-for ax, (title, row) in zip(axes, examples):
-    img = cv2.imdecode(np.fromfile(str(config.RAW / row.path), np.uint8), 1)[..., ::-1]
-    ax.imshow(cv2.resize(img, (352, 288)))
+for ax, (title, row) in zip(axes, photos.broken_examples(d)):
+    ax.imshow(cv2.resize(photos.read(row.path), photos.SIZE))
     ax.set_title(title, fontsize=10, loc="left")
     ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
     for sp in ax.spines.values():          # a frame so the white page is visible as an image

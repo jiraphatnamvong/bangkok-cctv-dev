@@ -18,7 +18,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
-from analysis import style, topics  # noqa: E402
+from analysis import photos, style, topics  # noqa: E402
 from pipeline import config  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "fig"
@@ -263,18 +263,9 @@ def fig_complaints_when():
 # --------------------------------------------------------------------------------------- 9 raw montage
 def fig_raw():
     f = pd.read_parquet(config.FEATURES)
-    picks = [
-        ("Daytime traffic", f[(f.lighting == "day") & f.usable & (f.n_vehicles > 15)].iloc[100]),
-        ("Rain at night", f[(f.lighting == "night") & (f.is_wet == True)].iloc[50]),  # noqa: E712
-        ("Storm, lens wet", f[f.is_wet & (f.lighting == "day") & (f.p_wet > 0.85)].iloc[3]),
-        ("Test card (offline)", f[f.is_off_size & (f.frame_size == "246x205")].iloc[0]),
-        ("Cut-off JPEG", f[f.is_corrupt].iloc[0]),
-        ("Camera clock says 1970", f[(f.camera_id == 212) & f.usable & (f.hour == 12)].iloc[0]),
-    ]
     fig, axes = plt.subplots(2, 3, figsize=(W, 5.6), gridspec_kw={"wspace": 0.04, "hspace": 0.16})
-    for ax, (title, r) in zip(axes.flat, picks):
-        im = cv2.imdecode(np.fromfile(str(config.RAW / r.path), np.uint8), 1)[..., ::-1]
-        ax.imshow(cv2.resize(im, (352, 288)))
+    for ax, (title, r) in zip(axes.flat, photos.slide_montage(f)):
+        ax.imshow(cv2.resize(photos.read(r.path), photos.SIZE))
         ax.set_title(title, fontsize=14, loc="left", fontweight="bold")
         ax.axis("off")
     save(fig, "raw")
@@ -294,7 +285,7 @@ def fig_detection():
     gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.05], wspace=0.28)
     for k, (_, r) in enumerate(show.iterrows()):
         ax = fig.add_subplot(gs[0, k])
-        im = cv2.imdecode(np.fromfile(str(config.RAW / r.path), np.uint8), 1)[..., ::-1].copy()
+        im = photos.read(r.path)
         bx = boxes[(boxes.image_id == r.image_id) & (boxes.conf >= boxes.cls.map(config.CLASS_CONF).fillna(config.YOLO_CONF))]
         ax.imshow(im)
         for _, b in bx.iterrows():
