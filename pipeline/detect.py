@@ -17,9 +17,6 @@ import argparse
 
 import numpy as np
 import pandas as pd
-import torch
-from ultralytics import YOLO
-
 from pipeline import config
 
 BATCH = 64
@@ -35,6 +32,9 @@ def _load_images(rel_paths):
 
 
 def detect(paths: pd.DataFrame, weights: str = config.YOLO_WEIGHTS, imgsz: int = config.YOLO_IMGSZ) -> pd.DataFrame:
+    import torch                  # heavy, GPU-only: imported here so counting code works without it
+    from ultralytics import YOLO
+
     device = 0 if torch.cuda.is_available() else "cpu"
     model = YOLO(weights)
     rows = []

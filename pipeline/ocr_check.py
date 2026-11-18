@@ -12,10 +12,8 @@ from __future__ import annotations
 import re
 
 import cv2
-import easyocr
 import numpy as np
 import pandas as pd
-import torch
 
 from pipeline import config
 
@@ -59,6 +57,9 @@ def sample(cat: pd.DataFrame, q: pd.DataFrame) -> pd.DataFrame:
 
 
 def run() -> pd.DataFrame:
+    import easyocr  # heavy: only needed to read the photos, not to parse saved OCR text
+    import torch
+
     cat = pd.read_parquet(config.CATALOG)
     q = pd.read_parquet(config.QUALITY)
     s = sample(cat, q)

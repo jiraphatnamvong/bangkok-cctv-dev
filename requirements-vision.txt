@@ -1,0 +1,14 @@
+# Full pipeline: core + the computer-vision models and the orchestrator.
+# Needed only to re-run detection (YOLO11x), wet-road scoring (CLIP) or the OCR clock check from the photos.
+# GPU build of PyTorch (CUDA 12.4, ~2.5 GB). On a CPU-only machine, delete the --extra-index-url line and the
+# +cu124 suffixes; detection then takes a few hours instead of ~35 minutes.
+-r requirements.txt
+
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+
+ultralytics==8.4.215
+open_clip_torch==4.2.2
+easyocr==1.7.2
+prefect==3.9.3
