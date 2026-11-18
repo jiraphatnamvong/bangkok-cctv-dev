@@ -1,0 +1,41 @@
+label_idx,car,two_wheeler,heavy,note
+1,1,4,0,
+2,13,3,1,
+3,13,4,2,
+4,9,3,0,
+5,10,4,1,
+6,22,25,1,dense queue - rough count
+7,18,2,0,
+8,12,30,1,very dense far queue - rough count
+9,22,11,2,
+10,7,12,0,
+11,5,1,0,
+12,2,3,0,
+13,18,8,4,
+14,8,4,0,
+15,22,4,2,
+16,26,5,1,
+17,11,6,0,
+18,18,5,1,
+19,11,2,0,
+20,8,2,1,
+21,6,7,1,
+22,8,1,0,
+23,2,6,2,
+24,8,1,0,
+25,18,2,0,partly hidden by sign
+26,,,,corrupt frame (lower half green) - excluded
+27,13,8,0,
+28,11,2,0,on-image clock shows 1970
+29,4,6,0,
+30,1,2,0,headlight glare
+31,2,5,0,
+32,19,19,1,
+33,4,1,1,
+34,2,0,0,on-image clock shows May 2026
+35,4,12,1,rain at night
+36,5,1,0,
+37,5,2,0,
+38,2,5,0,rain at night
+39,16,2,1,
+40,16,3,1,rain at night jam
