@@ -59,19 +59,48 @@ notebooks/       01_data_audit, 02_detection_accuracy, 03_city_patterns, 04_rain
                  (.ipynb, executed); src/ = the .py sources
 dashboard/       Streamlit app
 airflow/dags/    the same pipeline as an Airflow DAG
-tools/           py2nb: build + run a notebook from its .py source; nbdump: print a notebook's outputs
+tools/           data: build / install / check the data bundle; py2nb: build + run a notebook from its
+                 .py source; nbdump: print a notebook's outputs
 tests/           unit tests for parsing, counting and flags (python -m pytest -q)
 docs/            data dictionary, findings, slides, video script, team plan, figures
 data/            raw/ interim/ processed/ external/ labels/  (only labels/ is in git)
 ```
 
-## Run it from scratch
+## Quick start (team): code + data bundle, ~10 minutes, no GPU
 
-Requires Python 3.12 and ~5 GB free disk. An NVIDIA GPU makes detection take ~25 minutes instead of hours.
+The repo holds code only. The **data bundle** (`bangkok-cctv-data-v1.zip`, 91 MB, in the team Drive folder)
+holds every table plus a 2,165-photo sample, which is enough for all notebooks, the dashboard and the slide charts.
+
+```bash
+git clone git@github.com:jiraphatnamvong/bangkok-cctv-dev.git
+cd bangkok-cctv-dev
+python -m venv .venv                                   # Python 3.12
+.venv/Scripts/pip install -r requirements.txt          # macOS/Linux: .venv/bin/pip   (core only, no PyTorch)
+.venv/Scripts/python -X utf8 -m tools.data install path/to/bangkok-cctv-data-v1.zip
+.venv/Scripts/streamlit run dashboard/app.py
+```
+
+To run the notebooks, register the environment as the `cctv` kernel once, then open them in Jupyter
+or rebuild them with `tools.py2nb`:
+
+```bash
+.venv/Scripts/python -m ipykernel install --user --name cctv --display-name "Python (bangkok-cctv)"
+.venv/Scripts/python -X utf8 -m tools.py2nb notebooks/src/04_rain.py
+```
+
+* Use `tools.data install`, **not** Windows "Extract All": Explorer nests the files one folder too deep.
+* `python -m tools.data check` re-verifies every file (SHA-256) and lists what you can run.
+* Rebuild the tables from the bundle: `python -m pipeline.features` (gives identical results).
+  Build the SQL file if you want it: `python -m pipeline.features --duckdb-only`.
+* Maintainer: after changing data, `python -m tools.data build` writes a new zip to `dist/`.
+
+## Run it from scratch (full data)
+
+Requires Python 3.12 and ~8 GB free disk. An NVIDIA GPU makes detection take ~35 minutes instead of hours.
 
 ```bash
 python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt          # macOS/Linux: .venv/bin/pip
+.venv/Scripts/pip install -r requirements-vision.txt   # core + PyTorch, YOLO, CLIP, EasyOCR, Prefect
 ```
 
 1. Put the course files in `data/raw/`: `cctv_images.zip` and `cctv_info.csv`
@@ -98,7 +127,7 @@ python -m venv .venv
 ## Data notes
 
 * Capture time and camera come from the **file name**. The clock printed on the image is not used:
-  OCR shows several cameras' clocks are set to the wrong year or month (notebook 01).
+  where OCR can read it, it matches the file name, but camera 212's clock says 1970 and camera 556's says May (notebook 01).
 * 0.9 % of frames are unusable (offline cards, cut-off JPEGs) and are flagged, not deleted.
 * Vehicle counts are a **lower bound** (small, far-away vehicles are missed); all comparisons are made
   within a camera, against its own normal level (notebook 02).
