@@ -60,6 +60,25 @@ def test_traffy_flags():
     assert df.is_flood.tolist() == [False, True, False, False]
 
 
+def test_missing_photo_becomes_placeholder_not_crash():
+    from analysis import photos
+    img = photos.read("cctv_images/0/not_a_real_photo.jpg")
+    assert img.shape == (288, 352, 3)
+
+
+def test_bundle_install_refuses_paths_outside_data(tmp_path):
+    import json
+    import zipfile
+
+    from tools import data
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bad, "w") as z:
+        z.writestr("data/MANIFEST.json", json.dumps({"files": []}))
+        z.writestr("data/../../escape.txt", "x")       # zip-slip attempt
+    assert data.install(bad) == 1
+    assert not (data.ROOT.parent / "escape.txt").exists()
+
+
 def test_holm_is_monotone_and_capped():
     from analysis.topics import holm
     p = pd.Series([0.01, 0.04, 0.03, 0.5])
