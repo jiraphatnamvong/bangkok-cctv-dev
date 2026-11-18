@@ -1,0 +1,276 @@
+% Bangkok CCTV — DSDE 2026/1 project slides.
+% Build (from docs/slides/):  python -X utf8 make_figures.py   then   xelatex slides.tex  (twice)
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+\setsansfont{Segoe UI}[BoldFont={Segoe UI Bold}]
+\newfontfamily\black{Segoe UI Black}
+\newfontfamily\thai{Leelawadee UI}
+\usepackage{booktabs,tikz,graphicx,array}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\graphicspath{{fig/}{img/}{../figures/}}
+
+% ---------------------------------------------------------------- palette: one job per colour
+\definecolor{ink}{HTML}{0B0B0B}\definecolor{ink2}{HTML}{52514E}\definecolor{ink3}{HTML}{8A8984}
+\definecolor{grid}{HTML}{E6E5E0}\definecolor{surface}{HTML}{FCFCFB}\definecolor{panel}{HTML}{F1F0EC}
+\definecolor{blue}{HTML}{2A78D6}\definecolor{orange}{HTML}{EB6834}\definecolor{aqua}{HTML}{1BAF7A}
+\definecolor{night}{HTML}{0D2A4A}
+\setbeamercolor{background canvas}{bg=surface}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=blue}
+\setbeamercolor{alerted text}{fg=orange}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\color{orange}\rule[0.25em]{0.45em}{0.45em}}
+\setbeamersize{text margin left=0.75cm, text margin right=0.75cm}
+
+% ---------------------------------------------------------------- frame title = the takeaway
+\setbeamertemplate{frametitle}{%
+  \vspace{0.7em}{\usebeamercolor[fg]{frametitle}\fontsize{15.5}{18}\selectfont\bfseries\insertframetitle}\par
+  \ifx\insertframesubtitle\empty\else\vspace{0.15em}{\color{ink2}\small\insertframesubtitle}\par\fi}
+
+% ---------------------------------------------------------------- footer: where we are in the story
+\newcommand{\storypart}{0}
+\newcommand{\step}[2]{\ifnum\storypart=#1{\color{orange}\bfseries #2}\else{\color{ink3}#2}\fi}
+\setbeamertemplate{footline}{%
+  \ifnum\storypart>0
+  \hspace{0.75cm}{\tiny\step{1}{1 · When: rain}\hspace{1.2em}\step{2}{2 · Where: places}\hspace{1.2em}\step{3}{3 · Does anyone notice?}}%
+  \fi
+  \hfill{\tiny\color{ink3}\insertframenumber}\hspace{0.75cm}\vspace{0.5em}}
+
+% ---------------------------------------------------------------- helpers
+\newcommand{\hero}[2]{{\color{#1}\black\fontsize{28}{30}\selectfont #2}}
+\newcommand{\smallnote}[1]{{\color{ink2}\footnotesize #1}}
+\newcommand{\src}[1]{\par\vspace{-0.2em}{\color{ink2}\scriptsize #1}}
+\newcommand{\chart}[2][0.68]{\par\vspace{0.3em}{\centering\includegraphics[height=#1\textheight]{#2}\par}}
+
+\tikzset{box/.style={draw=#1, fill=white, rounded corners=5pt, line width=1.4pt, minimum height=1.55cm, text width=3.0cm, align=center},
+  arr/.style={-{Stealth[length=3mm]}, ink3, line width=1.4pt}}
+\begin{document}
+
+% ============================================================== 1 title
+{\setbeamercolor{background canvas}{bg=night}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=east, opacity=0.38] at ($(current page.east)+(0,0)$) {\includegraphics[height=\paperheight]{img/title_bg.jpg}};
+  \fill[night, opacity=0.55] (current page.south west) rectangle (current page.north east);
+\end{tikzpicture}
+\color{white}\vspace{1.2em}
+{\tiny\color{white!75!night}2110403 DATA SCIENCE AND DATA ENGINEERING · 2026/1}\par\vspace{0.9em}
+{\black\fontsize{30}{33}\selectfont What makes\\Bangkok jam?}\par\vspace{0.5em}
+{\fontsize{17}{20}\selectfont\bfseries\color{orange} And does anyone notice?}\par\vspace{2.2em}
+{\scriptsize\color{white!85!night}Jiraphat Namvong · Phatthapol Saksermkiat · Nontapat Intarasuksri\\
+Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
+\end{frame}}
+
+% ============================================================== 2 hook
+\begin{frame}{Every 10 minutes, 100 cameras photograph Bangkok's roads}
+\vspace{0.6em}
+\begin{columns}[c]
+\column{0.27\textwidth}\centering
+\hero{blue}{61,319}\\[-0.2em]{\small photos}\\[0.2em]\smallnote{25–31 Aug 2026}
+\column{0.27\textwidth}\centering
+\hero{orange}{572,979}\\[-0.2em]{\small vehicles counted}\\[0.2em]\smallnote{by a computer-vision model}
+\column{0.27\textwidth}\centering
+\hero{aqua}{46,246}\\[-0.2em]{\small citizen complaints}\\[0.2em]\smallnote{from Traffy Fondue}
+\end{columns}
+\vspace{2.2em}
+\begin{center}\normalsize We turned the photos into numbers to answer three questions:\\[0.4em]
+\large\textbf{\color{blue}When} does it change? \quad \textbf{\color{aqua}Where}, and why there? \quad \textbf{\color{orange}Does anyone notice?}\end{center}
+\end{frame}
+
+% ============================================================== 3 raw data
+\begin{frame}{The raw data is tiny and messy}
+\framesubtitle{352 × 288 pixels — a car is often 10 pixels wide}
+\chart[0.70]{raw}
+\end{frame}
+
+% ============================================================== 4 sources
+\begin{frame}{Four extra sources, joined by time and place}
+\vspace{0.8em}
+\renewcommand{\arraystretch}{1.55}
+\small\begin{tabular}{@{}>{\bfseries}m{4.4cm}m{6.6cm}>{\color{ink2}}m{2.4cm}@{}}
+{\color{blue}Open-Meteo weather} & hourly rain for each camera's grid cell & camera + hour\\
+{\color{blue}Open-Meteo air quality} & hourly PM2.5, NO\textsubscript{2}, AQI & hour\\
+{\color{aqua}OpenStreetMap} & 7,682 places: stations, bus stops, schools, malls, markets … & within 500 m\\
+{\color{orange}Traffy Fondue} & every Bangkok complaint: type, GPS, time, closing time & 500 m + time\\
+\end{tabular}
+\vspace{1.4em}
+
+\colorbox{panel}{\parbox{0.96\linewidth}{\footnotesize\vspace{0.4em}\hspace{0.4em}\textbf{Scraping gotcha we solved:} Traffy's API moved on 6 Nov; its \texttt{offset} paging silently returns \texttt{null} and its \texttt{total} undercounts → we page with \texttt{p\_offset} until a short page.\vspace{0.4em}}}
+\end{frame}
+
+% ============================================================== 5 pipeline
+\begin{frame}{One command turns 61k photos into a clean table}
+\framesubtitle{\texttt{python -m pipeline.flow} · Prefect orchestrates every step · Airflow DAG included}
+\vspace{0.6em}
+\centering
+\resizebox{0.98\linewidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\large, node distance=0.55cm and 0.7cm]
+\node[box=ink3] (zip) {\textbf{61k photos}\\\normalsize course zip};
+\node[box=blue, right=of zip] (ing) {\textbf{1 · Ingest}\\\normalsize camera + time from file name};
+\node[box=blue, right=of ing] (q) {\textbf{2 · Quality}\\\normalsize offline, corrupt, night};
+\node[box=blue, right=of q] (det) {\textbf{3 · Detect}\\\normalsize YOLO11x vehicles};
+\node[box=blue, right=of det] (wet) {\textbf{3b · Wet road}\\\normalsize CLIP per photo};
+\node[box=aqua, below=1.3cm of ing] (api) {\textbf{4 scraped sources}\\\normalsize weather · OSM · Traffy};
+\node[box=blue, below=1.3cm of det] (join) {\textbf{4 · Join}\\\normalsize camera × time × place};
+\node[box=orange, below=1.3cm of wet] (out) {\textbf{DuckDB}\\\normalsize → notebooks, dashboard};
+\draw[arr] (zip)--(ing); \draw[arr] (ing)--(q); \draw[arr] (q)--(det); \draw[arr] (det)--(wet);
+\draw[arr] (wet.south) -- ++(0,-0.35) -| (join.north);
+\draw[arr] (api)--(join); \draw[arr] (join)--(out);
+\end{tikzpicture}}
+\vspace{1.2em}
+
+\begin{columns}[T]
+\column{0.3\textwidth}\centering\hero{blue}{99.1\%}\\\smallnote{photos usable}
+\column{0.3\textwidth}\centering\hero{blue}{35 min}\\\smallnote{detection, laptop GPU}
+\column{0.3\textwidth}\centering\hero{blue}{8}\\\smallnote{unit tests}
+\end{columns}
+\end{frame}
+
+% ============================================================== 6 detection
+\begin{frame}{The model finds most cars, and ranks busy vs quiet photos well}
+\framesubtitle{Checked against 39 photos counted by hand}
+\chart[0.52]{detection}
+\vspace{-0.6em}
+\begin{columns}[T]
+\column{0.32\textwidth}\scriptsize\textbf{Riders, not bikes:} the model sees the rider → we count them as motorbikes
+\column{0.32\textwidth}\scriptsize\textbf{Pickups, not trucks:} small "trucks" are Thai pickups → counted as cars
+\column{0.32\textwidth}\scriptsize\textbf{Lower bound:} far vehicles are missed → each camera is compared only with itself
+\end{columns}
+\end{frame}
+
+% ============================================================== 7 rhythm
+\begin{frame}{Weekdays have two rush hours; weekends start late}
+\framesubtitle{Traffic at each camera vs that camera's own normal level}
+\chart[0.74]{rhythm}
+\end{frame}
+
+% ============================================================== 8 divider rain
+{\setbeamercolor{background canvas}{bg=blue}\renewcommand{\storypart}{0}
+\begin{frame}[plain]\color{white}\vspace{2.2em}
+{\small\bfseries PART 1 · WHEN}\par\vspace{0.2em}
+{\black\fontsize{34}{37}\selectfont Rain}\par\vspace{0.6em}
+{\large What does a storm do to the traffic?}
+\end{frame}}
+
+% ============================================================== 9 rain signals
+\renewcommand{\storypart}{1}
+\begin{frame}{Weather data missed the storms; the cameras saw them}
+\framesubtitle{So we taught the pipeline to spot wet roads in the photos (CLIP, checked by hand: AUC 0.96)}
+\chart[0.70]{rain_signals}
+\end{frame}
+
+% ============================================================== 10 rain effect
+\begin{frame}{On a wet road, a third of the motorbikes disappear}
+\framesubtitle{Same camera, same hour, wet frames vs dry frames · 100 cameras}
+\chart[0.62]{rain_effect}
+\src{The image barely gets blurrier (−4\%) and big, easy-to-see cars drop only 10\% — so this is real behaviour, not the camera.}
+\end{frame}
+
+% ============================================================== 11 rain event
+\begin{frame}{They vanish within minutes and are back within an hour}
+\framesubtitle{338 moments when a camera's road turned wet}
+\chart[0.74]{rain_event}
+\end{frame}
+
+% ============================================================== 12 divider places
+{\setbeamercolor{background canvas}{bg=aqua}\renewcommand{\storypart}{0}
+\begin{frame}[plain]\color{white}\vspace{2.2em}
+{\small\bfseries PART 2 · WHERE}\par\vspace{0.2em}
+{\black\fontsize{34}{37}\selectfont Places}\par\vspace{0.6em}
+{\large Do schools, malls and stations shape the traffic around them?}
+\end{frame}}
+
+% ============================================================== 13 clusters
+\renewcommand{\storypart}{2}
+\begin{frame}{Bangkok's cameras watch three kinds of road}
+\framesubtitle{Weekday traffic shape, grouped by k-means}
+\chart[0.74]{clusters}
+\end{frame}
+
+% ============================================================== 14 places
+\begin{frame}{Places set the traffic \emph{mix}, not its timing}
+\framesubtitle{The obvious stories failed; markets and bus stops bring more motorbikes}
+\chart[0.60]{places}
+\src{Orange = significant after correcting for multiple tests (Holm). Grey = no evidence. Most cameras watch busy through-roads, which drown out what is next to them.}
+\end{frame}
+
+% ============================================================== 15 divider complaints
+{\setbeamercolor{background canvas}{bg=orange}\renewcommand{\storypart}{0}
+\begin{frame}[plain]\color{white}\vspace{2.2em}
+{\small\bfseries PART 3 · DOES ANYONE NOTICE?}\par\vspace{0.2em}
+{\black\fontsize{34}{37}\selectfont Complaints}\par\vspace{0.6em}
+{\large Do citizens report what the cameras see?}
+\end{frame}}
+
+% ============================================================== 16 complaints when
+\renewcommand{\storypart}{3}
+\begin{frame}{\emph{When}: yes — people complain while they are stuck}
+\framesubtitle{Traffic complaints rise and fall with the rush hours}
+\chart[0.74]{complaints_when}
+\end{frame}
+
+% ============================================================== 17 complaints where
+\begin{frame}{\emph{Where}: no — complaints follow people, not the jams}
+\framesubtitle{What predicts how many traffic complaints a camera's area gets?}
+\chart[0.58]{complaints_where}
+\src{And when they do come in: footpath complaints on these big roads take \textbf{15 days} to close, vs 7 days elsewhere.}
+\end{frame}
+
+% ============================================================== 18 dashboard
+\renewcommand{\storypart}{0}
+\begin{frame}{Explore it yourself: the dashboard}
+\framesubtitle{Live demo · filters for dates, hours, weekday/weekend, dry/rain}
+\vspace{0.3em}
+\begin{columns}[c]
+\column{0.64\textwidth}\includegraphics[width=\linewidth]{img/dashboard_overview.jpg}
+\column{0.34\textwidth}\footnotesize
+\textbf{Overview} map + daily rhythm\\[0.5em]
+\textbf{Rain · Places · Complaints}\\one tab per finding\\[0.5em]
+\textbf{Camera explorer}\\any photo, with the model's boxes\\[0.5em]
+\textbf{Data \& pipeline}\\quality funnel, accuracy
+\end{columns}
+\end{frame}
+
+% ============================================================== 19 so what
+{\setbeamercolor{background canvas}{bg=night}
+\begin{frame}[plain]\color{white}\vspace{1.4em}
+{\scriptsize\color{white!70!night}SO WHAT?}\par\vspace{0.8em}
+{\fontsize{16}{21}\selectfont\bfseries Rain doesn't add cars — it removes a third of the motorbikes, within minutes.}\par\vspace{1em}
+{\fontsize{16}{21}\selectfont\bfseries Citizens notice the rush hour, but complain where people gather, not where traffic is worst.}\par\vspace{1.4em}
+{\large\color{orange}\bfseries → Complaint data alone would send the city to the wrong junctions.\\ Camera counts can fill the gap.}
+\end{frame}}
+
+% ============================================================== 20 limits
+\begin{frame}{What we'd be careful about, and what's next}
+\vspace{0.8em}
+\begin{columns}[T]
+\column{0.46\textwidth}
+{\color{ink3}\small LIMITS}\par\vspace{0.4em}
+\begin{itemize}\small\setlength\itemsep{0.5em}
+\item One week, only two weekend days
+\item Counts are a lower bound (\textasciitilde65\% of a human count)
+\item Hand labels by one person (39 + 36 photos)
+\item 500 m circles; OpenStreetMap is uneven
+\end{itemize}
+\column{0.46\textwidth}
+{\color{ink3}\small NEXT}\par\vspace{0.4em}
+\begin{itemize}\small\setlength\itemsep{0.5em}
+\item Fine-tune the detector on Bangkok photos
+\item Mask each camera's road to drop parked cars
+\item A full rainy season, not one week
+\item Read complaint text for "{\thai รถติด}" (traffic jam)
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ============================================================== 21 thanks
+{\setbeamercolor{background canvas}{bg=night}
+\begin{frame}[plain]\color{white}\vspace{2.4em}
+{\black\fontsize{30}{33}\selectfont Thank you}\par\vspace{1em}
+{\normalsize Pipeline · 4 sources · 6 notebooks · dashboard — all in our Drive folder}\par\vspace{2em}
+{\scriptsize\color{white!85!night}Jiraphat Namvong · Phatthapol Saksermkiat · Nontapat Intarasuksri\\
+Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
+\end{frame}}
+
+\end{document}
