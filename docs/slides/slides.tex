@@ -33,14 +33,14 @@
 \newcommand{\step}[2]{\ifnum\storypart=#1{\color{orange}\bfseries #2}\else{\color{ink3}#2}\fi}
 \setbeamertemplate{footline}{%
   \ifnum\storypart>0
-  \hspace{0.75cm}{\tiny\step{1}{1 · When: rain}\hspace{1.2em}\step{2}{2 · Where: places}\hspace{1.2em}\step{3}{3 · Does anyone notice?}}%
+  \hspace{0.75cm}{\scriptsize\step{1}{1 · When: rain}\hspace{1.2em}\step{2}{2 · Where: places}\hspace{1.2em}\step{3}{3 · Does anyone notice?}}%
   \fi
-  \hfill{\tiny\color{ink3}\insertframenumber}\hspace{0.75cm}\vspace{0.5em}}
+  \hfill{\scriptsize\color{ink3}\insertframenumber}\hspace{0.75cm}\vspace{0.5em}}
 
 % ---------------------------------------------------------------- helpers
 \newcommand{\hero}[2]{{\color{#1}\black\fontsize{28}{30}\selectfont #2}}
 \newcommand{\smallnote}[1]{{\color{ink2}\footnotesize #1}}
-\newcommand{\src}[1]{\par\vspace{-0.2em}{\color{ink2}\scriptsize #1}}
+\newcommand{\src}[1]{\par\vspace{-0.2em}{\color{ink2}\footnotesize #1}}
 \newcommand{\chart}[2][0.68]{\par\vspace{0.3em}{\centering\includegraphics[height=#1\textheight]{#2}\par}}
 
 \tikzset{box/.style={draw=#1, fill=white, rounded corners=5pt, line width=1.4pt, minimum height=1.55cm, text width=3.0cm, align=center},
@@ -123,19 +123,19 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 \begin{columns}[T]
 \column{0.3\textwidth}\centering\hero{blue}{99.1\%}\\\smallnote{photos usable}
 \column{0.3\textwidth}\centering\hero{blue}{35 min}\\\smallnote{detection, laptop GPU}
-\column{0.3\textwidth}\centering\hero{blue}{8}\\\smallnote{unit tests}
+\column{0.3\textwidth}\centering\hero{blue}{10}\\\smallnote{unit tests}
 \end{columns}
 \end{frame}
 
 % ============================================================== 6 detection
-\begin{frame}{The model finds most cars, and ranks busy vs quiet photos well}
+\begin{frame}{The model finds most cars and ranks busy vs quiet photos well}
 \framesubtitle{Checked against 39 photos counted by hand}
-\chart[0.52]{detection}
-\vspace{-0.6em}
+\chart[0.53]{detection}
+\vspace{-0.3em}
 \begin{columns}[T]
-\column{0.32\textwidth}\scriptsize\textbf{Riders, not bikes:} the model sees the rider → we count them as motorbikes
-\column{0.32\textwidth}\scriptsize\textbf{Pickups, not trucks:} small "trucks" are Thai pickups → counted as cars
-\column{0.32\textwidth}\scriptsize\textbf{Lower bound:} far vehicles are missed → each camera is compared only with itself
+\column{0.32\textwidth}\footnotesize\textbf{Riders, not bikes:} the model sees the rider → we count them as motorbikes
+\column{0.32\textwidth}\footnotesize\textbf{Pickups, not trucks:} small "trucks" are Thai pickups → counted as cars
+\column{0.32\textwidth}\footnotesize\textbf{Lower bound:} far vehicles are missed → each camera is compared only with itself
 \end{columns}
 \end{frame}
 
@@ -223,8 +223,8 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 \framesubtitle{Live demo · filters for dates, hours, weekday/weekend, dry/rain}
 \vspace{0.3em}
 \begin{columns}[c]
-\column{0.64\textwidth}\includegraphics[width=\linewidth]{img/dashboard_overview.jpg}
-\column{0.34\textwidth}\footnotesize
+\column{0.70\textwidth}\includegraphics[width=\linewidth]{img/dashboard_overview.jpg}
+\column{0.28\textwidth}\small
 \textbf{Overview} map + daily rhythm\\[0.5em]
 \textbf{Rain · Places · Complaints}\\one tab per finding\\[0.5em]
 \textbf{Camera explorer}\\any photo, with the model's boxes\\[0.5em]
@@ -246,16 +246,16 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 \vspace{0.8em}
 \begin{columns}[T]
 \column{0.46\textwidth}
-{\color{ink3}\small LIMITS}\par\vspace{0.4em}
-\begin{itemize}\small\setlength\itemsep{0.5em}
+{\color{ink3}\small\bfseries LIMITS}\par\vspace{0.6em}
+\begin{itemize}\normalsize\setlength\itemsep{0.7em}
 \item One week, only two weekend days
 \item Counts are a lower bound (\textasciitilde65\% of a human count)
 \item Hand labels by one person (39 + 36 photos)
 \item 500 m circles; OpenStreetMap is uneven
 \end{itemize}
 \column{0.46\textwidth}
-{\color{ink3}\small NEXT}\par\vspace{0.4em}
-\begin{itemize}\small\setlength\itemsep{0.5em}
+{\color{ink3}\small\bfseries NEXT}\par\vspace{0.6em}
+\begin{itemize}\normalsize\setlength\itemsep{0.7em}
 \item Fine-tune the detector on Bangkok photos
 \item Mask each camera's road to drop parked cars
 \item A full rainy season, not one week
