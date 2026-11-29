@@ -265,7 +265,7 @@ def fig_complaints_when():
 # --------------------------------------------------------------------------------------- 9 raw montage
 def fig_raw():
     f = pd.read_parquet(config.FEATURES)
-    fig, axes = plt.subplots(2, 3, figsize=(W, 4.9), gridspec_kw={"wspace": 0.04, "hspace": 0.16})
+    fig, axes = plt.subplots(2, 3, figsize=(W, 4.9), gridspec_kw={"wspace": 0.04, "hspace": 0.24})
     for ax, (title, r) in zip(axes.flat, photos.slide_montage(f)):
         ax.imshow(cv2.resize(photos.read(r.path), photos.SIZE))
         ax.set_title(title, fontsize=14, loc="left", fontweight="bold")
@@ -283,8 +283,10 @@ def fig_detection():
     show = ev.sort_values("car").iloc[[12, 30]]
     colour = {"car": style.VEHICLE["car"], "motorcycle": style.VEHICLE["two_wheeler"], "bicycle": style.VEHICLE["two_wheeler"],
               "person": style.VEHICLE["two_wheeler"], "bus": style.VEHICLE["heavy"], "truck": style.VEHICLE["heavy"]}
-    fig = plt.figure(figsize=(W, 4.0))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.05], wspace=0.28)
+    # Photos are 352 x 288 (1.22 : 1) and the scatter is square, so 1.22 : 1.22 : 1 widths give all three
+    # panels the same height: their tops and bottoms line up.
+    fig = plt.figure(figsize=(W, 3.6))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.22, 1.22, 1], wspace=0.34)
     for k, (_, r) in enumerate(show.iterrows()):
         ax = fig.add_subplot(gs[0, k])
         im = photos.read(r.path)
@@ -299,9 +301,10 @@ def fig_detection():
     m = max(ev.car.max(), ev.n_car.max()) + 2
     ax.plot([0, m], [0, m], color=style.INK_3, lw=1.2, ls=(0, (4, 4)))
     ax.text(m * 0.62, m * 0.72, "perfect", color=style.INK_3, fontsize=12, rotation=38)
-    ax.set_xlabel("cars counted by a human"); ax.set_ylabel("cars found by the model")
-    ax.set_title(f"39 photos · ρ = {stats.spearmanr(ev.car, ev.n_car).statistic:.2f}", fontsize=14, loc="left")
+    ax.set_xlabel("human count"); ax.set_ylabel("model count")   # short: a long label runs into the photo
+    ax.set_title(f"Cars per photo · ρ = {stats.spearmanr(ev.car, ev.n_car).statistic:.2f}", fontsize=14, loc="left")
     ax.set_xlim(0, m); ax.set_ylim(0, m)
+    ax.set_box_aspect(1)
     mpl.rcParams["axes.spines.left"] = True
     save(fig, "detection")
 
