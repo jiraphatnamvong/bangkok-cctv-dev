@@ -5,7 +5,7 @@
 \setsansfont{Segoe UI}[BoldFont={Segoe UI Bold}]
 \newfontfamily\black{Segoe UI Black}
 \newfontfamily\thai{Leelawadee UI}
-\usepackage{booktabs,tikz,graphicx,array}
+\usepackage{booktabs,colortbl,tikz,graphicx,array}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
 \graphicspath{{fig/}{img/}{../figures/}}
 
@@ -42,8 +42,14 @@
 \newcommand{\smallnote}[1]{{\color{ink2}\footnotesize #1}}
 \newcommand{\src}[1]{\par\vspace{-0.2em}{\color{ink2}\footnotesize #1}}
 \newcommand{\chart}[2][0.68]{\par\vspace{0.3em}{\centering\includegraphics[height=#1\textheight]{#2}\par}}
+% \shot{image}{caption}: a screenshot with a thin frame and a caption exactly as wide as the image
+\newsavebox\shotbox
+\newcommand{\shot}[2]{{\setlength\fboxsep{0pt}\setlength\fboxrule{0.6pt}%
+  \sbox\shotbox{\fcolorbox{grid}{white}{\includegraphics[height=4.85cm]{#1}}}%
+  \begin{minipage}[t]{\wd\shotbox}\usebox\shotbox\par\vspace{0.4em}{\footnotesize\raggedright #2\par}\end{minipage}}}
 
-\tikzset{box/.style={draw=#1, fill=white, rounded corners=5pt, line width=1.4pt, minimum height=1.55cm, text width=3.0cm, align=center},
+\tikzset{box/.style={draw=#1, fill=white, rounded corners=5pt, line width=1.4pt, minimum height=1.95cm, text width=3.45cm,
+    align=center, inner sep=4pt},
   arr/.style={-{Stealth[length=3mm]}, ink3, line width=1.4pt}}
 \begin{document}
 
@@ -56,14 +62,15 @@
 \end{tikzpicture}
 \color{white}\vspace{1.2em}
 {\tiny\color{white!75!night}2110403 DATA SCIENCE AND DATA ENGINEERING · 2026/1}\par\vspace{0.9em}
-{\black\fontsize{30}{33}\selectfont What makes\\Bangkok jam?}\par\vspace{0.5em}
-{\fontsize{17}{20}\selectfont\bfseries\color{orange} And does anyone notice?}\par\vspace{2.2em}
+% \par goes INSIDE each size group: outside it, LaTeX spaces the lines with the normal 11 pt leading
+{\black\fontsize{30}{34}\selectfont What makes\\Bangkok jam?\par}\vspace{0.6em}
+{\fontsize{17}{20}\selectfont\bfseries\color{orange} And does anyone notice?\par}\vspace{2.2em}
 {\scriptsize\color{white!85!night}Jiraphat Namvong · Phatthapol Saksermkiat · Nontapat Intarasuksri\\
 Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 \end{frame}}
 
 % ============================================================== 2 hook
-\begin{frame}{Every 10 minutes, 100 cameras photograph Bangkok's roads}
+\begin{frame}{Every 10 minutes, 100 cameras photograph Bangkok}
 \vspace{0.6em}
 \begin{columns}[c]
 \column{0.27\textwidth}\centering
@@ -86,17 +93,23 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 
 % ============================================================== 4 sources
 \begin{frame}{Four extra sources, joined by time and place}
-\vspace{0.8em}
+\framesubtitle{Every source is keyed to a camera by time, by distance, or both}
+\vspace{0.6em}
 \renewcommand{\arraystretch}{1.55}
 \small\begin{tabular}{@{}>{\bfseries}m{4.4cm}m{6.6cm}>{\color{ink2}}m{2.4cm}@{}}
+\multicolumn{1}{@{}l}{\footnotesize\color{ink3}SOURCE} & {\footnotesize\color{ink3}WHAT WE TOOK} & {\footnotesize\color{ink3}JOINED BY}\\[-0.3em]
+\arrayrulecolor{grid}\midrule
 {\color{blue}Open-Meteo weather} & hourly rain for each camera's grid cell & camera + hour\\
 {\color{blue}Open-Meteo air quality} & hourly PM2.5, NO\textsubscript{2}, AQI & hour\\
 {\color{aqua}OpenStreetMap} & 7,682 places: stations, bus stops, schools, malls, markets … & within 500 m\\
 {\color{orange}Traffy Fondue} & every Bangkok complaint: type, GPS, time, closing time & 500 m + time\\
 \end{tabular}
-\vspace{1.4em}
+\vspace{1.2em}
 
-\colorbox{panel}{\parbox{0.96\linewidth}{\footnotesize\vspace{0.4em}\hspace{0.4em}\textbf{Scraping gotcha we solved:} Traffy's API moved on 6 Nov; its \texttt{offset} paging silently returns \texttt{null} and its \texttt{total} undercounts → we page with \texttt{p\_offset} until a short page.\vspace{0.4em}}}
+% even padding on every side (the old \colorbox + \hspace indented only the first line)
+\noindent\tikz\node[fill=panel, rounded corners=3pt, inner xsep=0.8em, inner ysep=0.65em, text width=\linewidth-1.6em,
+  align=left, font=\footnotesize]{\textbf{Scraping gotcha we solved:} Traffy's API moved on 6 Nov; its \texttt{offset}
+  paging silently returns \texttt{null} and its \texttt{total} undercounts → we page with \texttt{p\_offset} until a short page.};
 \end{frame}
 
 % ============================================================== 5 pipeline
@@ -105,31 +118,32 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 \vspace{0.6em}
 \centering
 \resizebox{0.98\linewidth}{!}{%
-\begin{tikzpicture}[font=\sffamily\large, node distance=0.55cm and 0.7cm]
-\node[box=ink3] (zip) {\textbf{61k photos}\\\normalsize course zip};
-\node[box=blue, right=of zip] (ing) {\textbf{1 · Ingest}\\\normalsize camera + time from file name};
-\node[box=blue, right=of ing] (q) {\textbf{2 · Quality}\\\normalsize offline, corrupt, night};
-\node[box=blue, right=of q] (det) {\textbf{3 · Detect}\\\normalsize YOLO11x vehicles};
-\node[box=blue, right=of det] (wet) {\textbf{3b · Wet road}\\\normalsize CLIP per photo};
-\node[box=aqua, below=1.3cm of ing] (api) {\textbf{4 scraped sources}\\\normalsize weather · OSM · Traffy};
-\node[box=blue, below=1.3cm of det] (join) {\textbf{4 · Join}\\\normalsize camera × time × place};
-\node[box=orange, below=1.3cm of wet] (out) {\textbf{DuckDB}\\\normalsize → notebooks, dashboard};
+% Fixed grid: every box is the same size and sits on a column (x) and a row (y), so every arrow is
+% straight or turns at a right angle. Line breaks are set by hand: no hyphenation inside a box.
+\begin{tikzpicture}[font=\sffamily\large]
+\def\gx{4.2}\def\gy{3.0}
+\node[box=ink3]   (zip)  at (0*\gx, 0)    {\textbf{61k photos}\\\normalsize course zip};
+\node[box=blue]   (ing)  at (1*\gx, 0)    {\textbf{1 · Ingest}\\\normalsize camera + time\\from file name};
+\node[box=blue]   (q)    at (2*\gx, 0)    {\textbf{2 · Quality}\\\normalsize offline, corrupt,\\night frames};
+\node[box=blue]   (det)  at (3*\gx, 0)    {\textbf{3 · Detect}\\\normalsize YOLO11x\\vehicle boxes};
+\node[box=blue]   (wet)  at (4*\gx, 0)    {\textbf{3b · Wet road}\\\normalsize CLIP score\\per photo};
+\node[box=aqua]   (api)  at (2*\gx, -\gy) {\textbf{Extra sources}\\\normalsize weather · air\\OSM · Traffy};
+\node[box=blue]   (join) at (3*\gx, -\gy) {\textbf{4 · Join}\\\normalsize camera × time\\× place};
+\node[box=orange] (out)  at (4*\gx, -\gy) {\textbf{DuckDB}\\\normalsize → notebooks\\→ dashboard};
 \draw[arr] (zip)--(ing); \draw[arr] (ing)--(q); \draw[arr] (q)--(det); \draw[arr] (det)--(wet);
-\draw[arr] (wet.south) -- ++(0,-0.35) -| (join.north);
+\draw[arr] (wet.south) -- ++(0,-0.45) -| (join.north);
 \draw[arr] (api)--(join); \draw[arr] (join)--(out);
+% Key numbers on the same grid (columns 0, 2, 4), so they line up with the boxes above.
+% The picture is scaled to ~0.69 by \resizebox, so these sizes come out as 28 pt and ~9 pt on the slide.
+\foreach \col/\num/\what in {0/99.1\%/photos usable, 2/35 min/{detection, laptop GPU}, 4/10/unit tests}
+  \node[align=center, anchor=north] at (\col*\gx, -\gy-1.75)
+    {{\color{blue}\black\fontsize{40}{44}\selectfont \num}\\[3pt]{\color{ink2}\fontsize{13}{15}\selectfont \what}};
 \end{tikzpicture}}
-\vspace{1.2em}
-
-\begin{columns}[T]
-\column{0.3\textwidth}\centering\hero{blue}{99.1\%}\\\smallnote{photos usable}
-\column{0.3\textwidth}\centering\hero{blue}{35 min}\\\smallnote{detection, laptop GPU}
-\column{0.3\textwidth}\centering\hero{blue}{10}\\\smallnote{unit tests}
-\end{columns}
 \end{frame}
 
 % ============================================================== 6 detection
-\begin{frame}{The model finds most cars and ranks busy vs quiet photos well}
-\framesubtitle{Checked against 39 photos counted by hand}
+\begin{frame}{The model ranks busy vs quiet photos well}
+\framesubtitle{It finds \textasciitilde75\% of the cars a human counts · checked against 39 photos counted by hand}
 \chart[0.53]{detection}
 \vspace{-0.3em}
 \begin{columns}[T]
@@ -149,7 +163,7 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 {\setbeamercolor{background canvas}{bg=blue}\renewcommand{\storypart}{0}
 \begin{frame}[plain]\color{white}\vspace{2.2em}
 {\small\bfseries PART 1 · WHEN}\par\vspace{0.2em}
-{\black\fontsize{34}{37}\selectfont Rain}\par\vspace{0.6em}
+{\black\fontsize{34}{37}\selectfont Rain\par}\vspace{0.6em}
 {\large What does a storm do to the traffic?}
 \end{frame}}
 
@@ -177,7 +191,7 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 {\setbeamercolor{background canvas}{bg=aqua}\renewcommand{\storypart}{0}
 \begin{frame}[plain]\color{white}\vspace{2.2em}
 {\small\bfseries PART 2 · WHERE}\par\vspace{0.2em}
-{\black\fontsize{34}{37}\selectfont Places}\par\vspace{0.6em}
+{\black\fontsize{34}{37}\selectfont Places\par}\vspace{0.6em}
 {\large Do schools, malls and stations shape the traffic around them?}
 \end{frame}}
 
@@ -199,7 +213,7 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 {\setbeamercolor{background canvas}{bg=orange}\renewcommand{\storypart}{0}
 \begin{frame}[plain]\color{white}\vspace{2.2em}
 {\small\bfseries PART 3 · DOES ANYONE NOTICE?}\par\vspace{0.2em}
-{\black\fontsize{34}{37}\selectfont Complaints}\par\vspace{0.6em}
+{\black\fontsize{34}{37}\selectfont Complaints\par}\vspace{0.6em}
 {\large Do citizens report what the cameras see?}
 \end{frame}}
 
@@ -220,30 +234,27 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 % ============================================================== 18 dashboard
 \renewcommand{\storypart}{0}
 \begin{frame}{Explore it yourself: the dashboard}
-\framesubtitle{Live demo · filters for dates, hours, weekday/weekend, dry/rain}
-\vspace{0.3em}
-\begin{columns}[c]
-\column{0.70\textwidth}\includegraphics[width=\linewidth]{img/dashboard_overview.jpg}
-\column{0.28\textwidth}\small
-\textbf{Overview} map + daily rhythm\\[0.5em]
-\textbf{Rain · Places · Complaints}\\one tab per finding\\[0.5em]
-\textbf{Camera explorer}\\any photo, with the model's boxes\\[0.5em]
-\textbf{Data \& pipeline}\\quality funnel, accuracy
-\end{columns}
+\framesubtitle{Live demo · six tabs: overview, one per finding, camera explorer, data \& pipeline}
+\vspace{0.5em}
+% Screenshots taken at 2x scale (3200 px wide), saved as PNG so text stays sharp.
+% Both images share one height, so their tops, bottoms and captions line up.
+\centering
+\shot{img/dashboard_overview.png}{\textbf{Overview:} all 100 cameras on the map, the day's rhythm and vehicle mix;
+  filters for dates, hours, day type and weather}\hspace{0.45cm}%
+\shot{img/dashboard_camera.png}{\textbf{Camera explorer:} camera 26 in Saturday's storm, with the model's boxes}
 \end{frame}
 
 % ============================================================== 19 so what
 {\setbeamercolor{background canvas}{bg=night}
 \begin{frame}[plain]\color{white}\vspace{1.4em}
 {\scriptsize\color{white!70!night}SO WHAT?}\par\vspace{0.8em}
-{\fontsize{16}{21}\selectfont\bfseries Rain doesn't add cars — it removes a third of the motorbikes, within minutes.}\par\vspace{1em}
-{\fontsize{16}{21}\selectfont\bfseries Citizens notice the rush hour, but complain where people gather, not where traffic is worst.}\par\vspace{1.4em}
-{\large\color{orange}\bfseries → Complaint data alone would send the city to the wrong junctions.\\ Camera counts can fill the gap.}
+{\fontsize{16}{21}\selectfont\bfseries Rain doesn't add cars — it removes a third of the motorbikes, within minutes.\par}\vspace{1em}
+{\fontsize{16}{21}\selectfont\bfseries Citizens notice the rush hour, but complain where people gather, not where traffic is worst.\par}\vspace{1.4em}
+{\large\color{orange}\bfseries → Complaint data alone would send the city to the wrong junctions.\\ Camera counts can fill the gap.\par}
 \end{frame}}
 
 % ============================================================== 20 limits
 \begin{frame}{What we'd be careful about, and what's next}
-\vspace{0.8em}
 \begin{columns}[T]
 \column{0.46\textwidth}
 {\color{ink3}\small\bfseries LIMITS}\par\vspace{0.6em}
@@ -267,8 +278,8 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 % ============================================================== 21 thanks
 {\setbeamercolor{background canvas}{bg=night}
 \begin{frame}[plain]\color{white}\vspace{2.4em}
-{\black\fontsize{30}{33}\selectfont Thank you}\par\vspace{1em}
-{\normalsize Pipeline · 4 sources · 6 notebooks · dashboard — all in our Drive folder}\par\vspace{2em}
+{\black\fontsize{30}{33}\selectfont Thank you\par}\vspace{1em}
+{\normalsize Pipeline · 4 sources · 6 notebooks · dashboard — all in our Drive folder\par}\vspace{2em}
 {\scriptsize\color{white!85!night}Jiraphat Namvong · Phatthapol Saksermkiat · Nontapat Intarasuksri\\
 Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 \end{frame}}
