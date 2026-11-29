@@ -24,7 +24,9 @@ from pipeline import config  # noqa: E402
 OUT = Path(__file__).resolve().parent / "fig"
 OUT.mkdir(exist_ok=True)
 RNG = np.random.default_rng(config.SEED)
-W, H = 11.0, 5.2          # inches, fits the chart area of a 16:9 slide
+# Inches. The slide scales each chart to its height, so a smaller figure = bigger text on the slide.
+# 9.6 × 4.3 keeps chart text close to the slide's body text when the video plays at 720p.
+W, H = 9.6, 4.3
 
 
 def slide_style():
@@ -97,8 +99,8 @@ def fig_rain_signals():
     axes[1].set_yticks([0, 0.5, 1], ["0%", "50%", "100%"])
     peak = wet.idxmax()
     axes[1].annotate(f"Sat 29 Aug {peak:%H}:00\n{wet.max():.0%} of cameras wet", (peak, wet.max()),
-                     xytext=(40, -10), textcoords="offset points", fontsize=13, fontweight="bold",
-                     arrowprops=dict(arrowstyle="-", color=style.INK_3))
+                     xytext=(-16, -6), textcoords="offset points", fontsize=13, fontweight="bold",
+                     ha="right", va="top")   # left of the peak: clear of the panel title and Sunday's bars
     days = pd.date_range("2026-08-25", "2026-08-31")
     axes[1].set_xticks(days + pd.Timedelta(hours=12), [d.strftime("%a %d") for d in days])
     for a in axes:
@@ -171,7 +173,7 @@ def fig_clusters():
         ax.plot(cen.index, cen[n], color=col)
         pk = cen[n].idxmax() if i != 1 else 20
         y = cen[n].loc[pk]
-        ax.annotate(f"{short[n]}\n{sizes[n]} cameras", (pk, y), xytext=(10, 0 if i != 1 else 10),
+        ax.annotate(f"{short[n]}\n{sizes[n]} cameras", (pk, y), xytext=(16, 8) if i != 1 else (10, 10),
                     textcoords="offset points", fontsize=14, fontweight="bold", color=col, va="center")
     ax.axhline(1, color=style.INK_3, lw=1.2, ls=(0, (4, 4)))
     ax.set_xticks(range(6, 21, 2), [f"{h:02d}:00" for h in range(6, 21, 2)])
@@ -263,7 +265,7 @@ def fig_complaints_when():
 # --------------------------------------------------------------------------------------- 9 raw montage
 def fig_raw():
     f = pd.read_parquet(config.FEATURES)
-    fig, axes = plt.subplots(2, 3, figsize=(W, 5.6), gridspec_kw={"wspace": 0.04, "hspace": 0.16})
+    fig, axes = plt.subplots(2, 3, figsize=(W, 4.9), gridspec_kw={"wspace": 0.04, "hspace": 0.16})
     for ax, (title, r) in zip(axes.flat, photos.slide_montage(f)):
         ax.imshow(cv2.resize(photos.read(r.path), photos.SIZE))
         ax.set_title(title, fontsize=14, loc="left", fontweight="bold")
@@ -281,7 +283,7 @@ def fig_detection():
     show = ev.sort_values("car").iloc[[12, 30]]
     colour = {"car": style.VEHICLE["car"], "motorcycle": style.VEHICLE["two_wheeler"], "bicycle": style.VEHICLE["two_wheeler"],
               "person": style.VEHICLE["two_wheeler"], "bus": style.VEHICLE["heavy"], "truck": style.VEHICLE["heavy"]}
-    fig = plt.figure(figsize=(W, 4.6))
+    fig = plt.figure(figsize=(W, 4.0))
     gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.05], wspace=0.28)
     for k, (_, r) in enumerate(show.iterrows()):
         ax = fig.add_subplot(gs[0, k])

@@ -14,14 +14,15 @@ Numbers come from `docs/findings.md` — don't improvise new ones. Aim for **14:
 | 6:45–9:15 | 8–11 | Jiraphat Namvong + Phatthapol Saksermkiat | Rain: the 9 km weather model couldn't see the storms, so we made the cameras the rain gauge (CLIP, AUC 0.96). Wet road → motorbikes −37 %, cars −10 %; not a camera artefact (sharpness −4 %). They drop 17 % in the first 20 minutes and are back to normal after about an hour. |
 | 9:15–10:45 | 12–14 | Kongpob Saengkaew | Places: three kinds of road. The obvious stories failed (schools, malls); places predict the *mix*: markets and bus stops → more motorbikes. Say why: arterial through-traffic. |
 | 10:45–12:15 | 15–17 | Tanakrit Soontornwetchaphong + Khetsopon Krongyhut | Complaints: people complain in the rush hours (ρ = 0.56) — but where they complain follows malls and stations, not the fullest roads (ρ = 0.08). Footpath complaints near the arterials take 15 days vs 7. |
-| 12:15–14:00 | 18 | Tanakrit Soontornwetchaphong | **Live demo** (screen-record the dashboard): switch the map to "Busier / quieter than normal", set Hours to 17–18 and Day type to Weekday → the map turns orange; open Rain tab; Camera explorer → pick a camera, slide to a storm frame on Sat 29 Aug ~16:00, show the boxes. |
+| 12:15–14:00 | 18 | Tanakrit Soontornwetchaphong | **Live demo** (screen-record the dashboard): switch the map to "Busier / quieter than normal", set Hours to 17–18 and Day type to Weekday → the map turns orange; open Rain tab; Camera explorer → camera 26, slide to the storm frame on Sat 29 Aug 16:15, show the boxes. |
 | 14:00–14:30 | 19–20 | Kongpob Saengkaew | So what (one sentence from findings.md) + limits + next steps. |
 | 14:30–14:45 | 21 | everyone | Thank you. |
 
 ## Demo checklist (do a dry run first)
 
 * `streamlit run dashboard/app.py` already open in the browser, zoom 90 %, full screen.
-* Pre-pick the camera for the explorer (one with a clear storm frame, e.g. camera 26 on Sat 29 Aug 19:45).
+* Pre-pick the camera for the explorer: camera 26 on Sat 29 Aug 16:15 (daylight, wet road with reflections,
+  16 vehicles boxed). Avoid night frames: the model finds far fewer vehicles in the dark.
 * Close notifications. Record at 1080p.
 
 ## After recording

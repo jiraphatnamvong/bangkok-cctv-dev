@@ -9,6 +9,12 @@ number changes, update it here first; the slides and video script copy from this
 **60,766 usable frames** (99.1 %) → **572,979 vehicle detections**, joined with Open-Meteo weather and air quality,
 **3,031 bus stops and 4,600+ other places** from OpenStreetMap, and **46,246 Traffy Fondue complaints**.
 
+## How good are the counts? (notebook 02)
+
+* YOLO11x vs **39 photos counted by hand**: for **cars**, Spearman **ρ = 0.86** (the model ranks busy vs quiet
+  photos well) and it finds **~75 %** of the cars a human counts (7.8 vs 10.3 per photo).
+* Motorbikes are harder (ρ = 0.41): at 352 × 288 the model often sees the rider, not the bike. All vehicles: ρ = 0.69.
+
 ## Finding 0 — the city's rhythm (notebook 03)
 
 * Weekdays have two rush hours: **07:00–07:30 (+35 % above each camera's normal)** and **17:00 (+54 %)**.
@@ -22,7 +28,7 @@ number changes, update it here first; the slides and video script copy from this
   afternoons. It cannot tell a wet junction from a dry one, and shows **no clear motorbike effect**.
 * So we measured rain **in the photos**: a zero-shot CLIP model scores each frame as wet or dry road.
   Checked against 36 blind hand labels: **AUC 0.96**, precision 94 %, recall 75 %.
-  The cameras see a few sharp storms (Sat 29 Aug 15–17 h: up to **90 % of cameras wet**).
+  The cameras see a few sharp storms (Sat 29 Aug 15–17 h: up to **91 % of cameras wet**, at 15:00).
 * Matched comparison (same camera, same hour, same weekday/weekend), wet vs dry frames, daytime:
 
 | | change on wet roads | 95 % CI |
