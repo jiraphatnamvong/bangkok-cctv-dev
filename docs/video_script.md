@@ -1,4 +1,4 @@
-# Video script — 15 minutes
+# Video script — at most 15 minutes (confirmed by the TA)
 
 Record with OBS or Zoom (screen + voice). One person per part; each part maps to slides in `docs/slides/slides.pdf`.
 Numbers come from `docs/findings.md` — don't improvise new ones. Aim for **14:30** so you're never over.
