@@ -6,6 +6,9 @@ teammate able to run the project and present their own part.
 The project already runs end to end (pipeline, 4 sources, 6 notebooks, dashboard, slides, video script). What's left
 is getting everyone set up, making the evidence stronger, then locking and recording.
 
+**Notion:** [Project Summary](https://app.notion.com/p/414abddfb6c481a4aa14cc18b9a4cdb9) ·
+[Group Game Plan](https://app.notion.com/p/414abddfb6c481358522e17d821b2818)
+
 ## Milestones
 
 | Date | Milestone | Done when |
@@ -34,7 +37,7 @@ is getting everyone set up, making the evidence stronger, then locking and recor
 | Re-run your own notebook (see the table below) | everyone | It runs top to bottom with no errors |
 | Make 5 label sheets of 30 new photos each from the bundle sample | Nontapat | Sheets shared in Drive by **Fri 20 Nov** |
 | Label your 30 photos (cars, motorbikes, buses/trucks) | everyone | Sheet filled by **Sun 22 Nov** |
-| Send the TA our open questions: video exactly 15 min or at most 15? Pretrained YOLO/CLIP OK? Dashboard tool OK? | Kongpob | Sent by **Fri 20 Nov**; answers logged in the Notion Game Plan |
+| ~~Send the TA our open questions~~ ✓ answered: video **at most 15 min**; **pretrained models (YOLO, CLIP) are allowed**; **Streamlit is fine** for the dashboard | Kongpob | Done; answers also logged in the [Notion Game Plan](https://app.notion.com/p/414abddfb6c481358522e17d821b2818) |
 | Team sync, 45 min (Sunday evening) | Kongpob runs it | Everyone set up; each pair has picked one improvement |
 
 ## Phase 2 · Mon 23 – Sun 29 Nov · Make the evidence stronger
