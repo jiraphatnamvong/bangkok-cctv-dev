@@ -1,5 +1,9 @@
 # Bangkok CCTV — what makes Bangkok jam, and does anyone notice?
 
+🎥 **Video:** https://youtu.be/FxtO_bqcZHg · 📁 **Drive folder:** https://drive.google.com/drive/folders/1j8XWw2UX437XTPW77ndVY3tc-1R8JJLD
+
+![Meet the team: six human coaches directing three Claude models](docs/images/meet_the_team.jpg)
+
 DSDE 2110403 (2026/1) group project. We turn **61,319 raw BMA traffic-camera photos** (100 cameras,
 25–31 Aug 2026) into a clean table of vehicle counts, join it with **four scraped/API sources**, analyse
 when and where Bangkok jams, and show it in an interactive dashboard.

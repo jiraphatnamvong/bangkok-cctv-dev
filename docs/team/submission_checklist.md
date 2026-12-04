@@ -4,7 +4,7 @@ If the graders can't open the YouTube or Drive link, the project scores **0**. T
 
 ## Package (course requirements)
 
-- [ ] **Video** (≤ 15 min) on YouTube, Unlisted or Public — link: ____________
+- [ ] **Video** (≤ 15 min) on YouTube, Unlisted or Public — link: https://youtu.be/FxtO_bqcZHg
   - [ ] covers the data and our extra sources
   - [ ] covers each component with the diagram showing how they connect, plus results
   - [ ] includes a demo
@@ -37,7 +37,7 @@ Compress-Archive -Path pipeline, scraping, analysis, notebooks, dashboard, airfl
 > **What makes Bangkok jam — and does anyone notice?** We turned 61,319 BMA CCTV photos into vehicle counts
 > (YOLO11) and joined them with rain, OpenStreetMap places and 46k Traffy Fondue complaints. Wet roads remove a
 > third of Bangkok's motorbikes within minutes; citizens complain during the rush hour, but where they complain
-> follows malls and stations, not the worst jams. 🎥 <YouTube link>
+> follows malls and stations, not the worst jams. 🎥 https://youtu.be/FxtO_bqcZHg
 
 ## Final checks (integrator)
 
