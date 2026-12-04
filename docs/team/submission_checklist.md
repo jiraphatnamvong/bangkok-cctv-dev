@@ -10,19 +10,20 @@ If the graders can't open the YouTube or Drive link, the project scores **0**. T
   - [ ] includes a demo
 - [ ] **Slides as PDF** — `docs/slides/slides.pdf` (rebuild: `python -X utf8 docs/slides/make_figures.py`, then `xelatex slides.tex` twice in `docs/slides/`)
 - [ ] **Source code** — this repository, zipped without `data/` and `.venv/`
-- [ ] **Google Drive folder**, sharing set to *Anyone with the link → Viewer* — link: ____________
+- [ ] **Google Drive folder**, sharing set to *Anyone with the link → Viewer* — link: https://drive.google.com/drive/folders/1j8XWw2UX437XTPW77ndVY3tc-1R8JJLD (created 4 Dec, already shared this way)
 - [ ] Drive link submitted on **MCV**
 - [ ] Video posted in Discord **#project-showroom** with a short description (below)
 
 ## What goes in the Drive folder
 
 ```
-Bangkok-CCTV-<group>/
+Bangkok-CCTV-fit_transform67/     (group name: fit_transform67)
   README.pdf or README.md       (copy of the repo README, with the two links at the top)
   slides.pdf
   source_code.zip               (repo without data/ and .venv/)
   notebooks/                    (the executed .ipynb files, so graders can read results without running)
   sample_outputs/               (camera_summary.parquet + image_features.parquet, ~10 MB — optional)
+  data/                         (already there: the team data bundle zip + its README, for teammates)
 ```
 
 Make the zip from the repo root (PowerShell):
