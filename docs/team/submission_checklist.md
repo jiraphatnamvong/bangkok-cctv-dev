@@ -44,5 +44,5 @@ Compress-Archive -Path pipeline, scraping, analysis, notebooks, dashboard, airfl
 - [x] Every number in the slides matches `docs/findings.md`
 - [ ] `python -m pipeline.flow --skip-detect` runs clean on a fresh clone with the data in `data/raw/`
 - [x] All notebooks open with outputs visible
-- [ ] YouTube link plays in incognito
-- [ ] Drive link opens in incognito and shows every file
+- [x] YouTube link plays in incognito
+- [x] Drive link opens in incognito and shows every file
