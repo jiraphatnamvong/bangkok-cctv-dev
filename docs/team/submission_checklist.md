@@ -8,8 +8,8 @@ If the graders can't open the YouTube or Drive link, the project scores **0**. T
   - [ ] covers the data and our extra sources
   - [ ] covers each component with the diagram showing how they connect, plus results
   - [ ] includes a demo
-- [ ] **Slides as PDF** — `docs/slides/slides.pdf` (rebuild: `python -X utf8 docs/slides/make_figures.py`, then `xelatex slides.tex` twice in `docs/slides/`)
-- [ ] **Source code** — this repository, zipped without `data/` and `.venv/`
+- [x] **Slides as PDF** — `docs/slides/slides.pdf` (rebuild: `python -X utf8 docs/slides/make_figures.py`, then `xelatex slides.tex` twice in `docs/slides/`)
+- [x] **Source code** — this repository, zipped without `data/` and `.venv/`
 - [ ] **Google Drive folder**, sharing set to *Anyone with the link → Viewer* — link: https://drive.google.com/drive/folders/1j8XWw2UX437XTPW77ndVY3tc-1R8JJLD (created 4 Dec, already shared this way)
 - [ ] Drive link submitted on **MCV**
 - [ ] Video posted in Discord **#project-showroom** with a short description (below)
@@ -41,8 +41,8 @@ Compress-Archive -Path pipeline, scraping, analysis, notebooks, dashboard, airfl
 
 ## Final checks (integrator)
 
-- [ ] Every number in the slides matches `docs/findings.md`
+- [x] Every number in the slides matches `docs/findings.md`
 - [ ] `python -m pipeline.flow --skip-detect` runs clean on a fresh clone with the data in `data/raw/`
-- [ ] All notebooks open with outputs visible
+- [x] All notebooks open with outputs visible
 - [ ] YouTube link plays in incognito
 - [ ] Drive link opens in incognito and shows every file
