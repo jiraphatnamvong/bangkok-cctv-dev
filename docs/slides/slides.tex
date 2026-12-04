@@ -113,7 +113,7 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 \end{frame}
 
 % ============================================================== 5 pipeline
-\begin{frame}{One command turns 61k photos into a clean table}
+\begin{frame}{How the parts connect, from photos to dashboard}
 \framesubtitle{\texttt{python -m pipeline.flow} · Prefect orchestrates every step · Airflow DAG included}
 \vspace{0.6em}
 \centering
@@ -127,17 +127,25 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 \node[box=blue]   (q)    at (2*\gx, 0)    {\textbf{2 · Quality}\\\normalsize offline, corrupt,\\night frames};
 \node[box=blue]   (det)  at (3*\gx, 0)    {\textbf{3 · Detect}\\\normalsize YOLO11x\\vehicle boxes};
 \node[box=blue]   (wet)  at (4*\gx, 0)    {\textbf{3b · Wet road}\\\normalsize CLIP score\\per photo};
-\node[box=aqua]   (api)  at (2*\gx, -\gy) {\textbf{Extra sources}\\\normalsize weather · air\\OSM · Traffy};
-\node[box=blue]   (join) at (3*\gx, -\gy) {\textbf{4 · Join}\\\normalsize camera × time\\× place};
-\node[box=orange] (out)  at (4*\gx, -\gy) {\textbf{DuckDB}\\\normalsize → notebooks\\→ dashboard};
+\node[box=aqua]   (api)  at (0*\gx, -\gy) {\textbf{Web scraping}\\\normalsize weather · air\\OSM · Traffy};
+\node[box=blue]   (join) at (1*\gx, -\gy) {\textbf{4 · Join}\\\normalsize camera × time\\× place};
+\node[box=blue]   (db)   at (2*\gx, -\gy) {\textbf{DuckDB}\\\normalsize clean tables\\in one file};
+\node[box=night]  (nb)   at (3*\gx, -\gy) {\textbf{Notebooks}\\\normalsize statistics\\→ insights};
+\node[box=orange] (dash) at (4*\gx, -\gy) {\textbf{Dashboard}\\\normalsize Streamlit,\\6 tabs};
 \draw[arr] (zip)--(ing); \draw[arr] (ing)--(q); \draw[arr] (q)--(det); \draw[arr] (det)--(wet);
-\draw[arr] (wet.south) -- ++(0,-0.45) -| (join.north);
-\draw[arr] (api)--(join); \draw[arr] (join)--(out);
+\draw[arr] (wet.south) -- ++(0,-0.5) -| (join.north);
+\draw[arr] (api)--(join); \draw[arr] (join)--(db); \draw[arr] (db)--(nb);
+\draw[arr] (db.south) -- ++(0,-0.45) -| (dash.south);
+% Which course component each colour is.
+\node[anchor=north, font=\sffamily\normalsize, align=center] at (2*\gx, -\gy-1.55)
+  {{\color{blue}\rule{0.8em}{0.8em}}\ \textbf{1 · Data engineering}\qquad
+   {\color{aqua}\rule{0.8em}{0.8em}}\ \textbf{Web scraping}, 4 sources\qquad
+   {\color{night}\rule{0.8em}{0.8em}}\ \textbf{2 · Data science} → \textbf{4 · Insights}\qquad
+   {\color{orange}\rule{0.8em}{0.8em}}\ \textbf{3 · BI dashboard}};
 % Key numbers on the same grid (columns 0, 2, 4), so they line up with the boxes above.
-% The picture is scaled to ~0.69 by \resizebox, so these sizes come out as 28 pt and ~9 pt on the slide.
 \foreach \col/\num/\what in {0/99.1\%/photos usable, 2/35 min/{detection, laptop GPU}, 4/10/unit tests}
-  \node[align=center, anchor=north] at (\col*\gx, -\gy-1.75)
-    {{\color{blue}\black\fontsize{40}{44}\selectfont \num}\\[3pt]{\color{ink2}\fontsize{13}{15}\selectfont \what}};
+  \node[align=center, anchor=north] at (\col*\gx, -\gy-2.45)
+    {{\color{blue}\black\fontsize{34}{38}\selectfont \num}\\[3pt]{\color{ink2}\fontsize{13}{15}\selectfont \what}};
 \end{tikzpicture}}
 \end{frame}
 
@@ -176,7 +184,7 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 
 % ============================================================== 10 rain effect
 \begin{frame}{On a wet road, a third of the motorbikes disappear}
-\framesubtitle{Same camera, same hour, wet frames vs dry frames · 100 cameras}
+\framesubtitle{Same camera, same hour, wet vs dry frames · 93–100 cameras (depends on vehicle type)}
 \chart[0.62]{rain_effect}
 \src{The image barely gets blurrier (−4\%) and big, easy-to-see cars drop only 10\% — so this is real behaviour, not the camera.}
 \end{frame}
@@ -260,7 +268,7 @@ Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut}
 {\color{ink3}\small\bfseries LIMITS}\par\vspace{0.6em}
 \begin{itemize}\normalsize\setlength\itemsep{0.7em}
 \item One week, only two weekend days
-\item Counts are a lower bound (\textasciitilde65\% of a human count)
+\item Counts are a lower bound (by day, \textasciitilde65\% of all the vehicles a person counts)
 \item Hand labels by one person (39 + 36 photos)
 \item 500 m circles; OpenStreetMap is uneven
 \end{itemize}

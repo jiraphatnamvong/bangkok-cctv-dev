@@ -47,7 +47,7 @@ Full numbers and caveats: [`docs/findings.md`](docs/findings.md).
 | Required task · scraping (Option A, 4 sources) | `scraping/weather.py` (Open-Meteo weather + air quality), `scraping/osm.py` (OpenStreetMap Overpass), `scraping/traffy.py` (Traffy Fondue) |
 | 2 · Data science | `notebooks/01`–`06` (sources in `notebooks/src/`), shared code in `analysis/` |
 | 3 · BI dashboard | `dashboard/app.py` (Streamlit) |
-| 4 · Insights | `docs/findings.md`, slides in `docs/slides/`, video script in `docs/video_script.md` |
+| 4 · Insights | `docs/findings.md`, slides in `docs/slides/`, video scripts in `docs/video/` |
 
 ## Repository layout
 
@@ -62,7 +62,8 @@ airflow/dags/    the same pipeline as an Airflow DAG
 tools/           data: build / install / check the data bundle; py2nb: build + run a notebook from its
                  .py source; nbdump: print a notebook's outputs
 tests/           unit tests for parsing, counting and flags (python -m pytest -q)
-docs/            data dictionary, findings, slides, video script, team plan, figures
+docs/            findings, data dictionary, figures/ (notebook charts), slides/, video/ (scripts), team/ (plan,
+                 submission checklist); docs/README.md says what each file is
 data/            raw/ interim/ processed/ external/ labels/  (only labels/ is in git)
 ```
 

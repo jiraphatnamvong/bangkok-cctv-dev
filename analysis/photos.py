@@ -66,5 +66,5 @@ def slide_montage(f: pd.DataFrame) -> list[tuple[str, pd.Series]]:
     ]
 
 
-# Demo frames named in docs/video_script.md (camera explorer during the live demo)
+# Demo frames named in docs/video/video_script.md (camera explorer during the live demo)
 DEMO = {"camera_id": 26, "date": "2026-08-29"}

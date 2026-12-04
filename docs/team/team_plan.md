@@ -62,7 +62,7 @@ another pair.
 |---|---|---|
 | Rebuild tables, notebooks and slide charts from `main` | Jiraphat | `python -m pipeline.features`, `tools.py2nb notebooks/src/*.py`, `docs/slides/make_figures.py`, then `xelatex slides.tex` twice, all clean |
 | Final numbers and wording | Kongpob | `findings.md`, slides and script agree |
-| Rehearse your part alone with a timer | everyone | Your part fits its time slot in `docs/video_script.md` |
+| Rehearse your part alone with a timer | everyone | Your part fits its time slot in `docs/video/video_script.md` |
 | **Feature freeze, Wed 2 Dec 23:59** | everyone | No code or number changes after this |
 
 ## Phase 4 · Thu 3 – Sat 5 Dec · Record and submit
@@ -71,10 +71,10 @@ another pair.
 |---|---|---|
 | Full dry run, whole team, timed | everyone | Under 15:00 (aim 14:30) |
 | Record each part (OBS or Zoom, 1080p) | each speaker | File in the Drive "recordings" folder by **Fri 4 Dec** |
-| Record the live demo | Tanakrit | Demo steps from `docs/video_script.md` work first time |
+| Record the live demo | Tanakrit | Demo steps from `docs/video/video_script.md` work first time |
 | Edit, upload to YouTube as **Unlisted** | Kongpob | Plays in an incognito window |
 | Build the Drive folder (slides PDF, source zip, executed notebooks, README with both links) | Jiraphat | Opens in incognito; "anyone with the link → viewer" |
-| Submit on MCV and post in Discord `#project-showroom` | Kongpob | Done by **Sat 5 Dec**; checklist in `docs/submission_checklist.md` all ticked |
+| Submit on MCV and post in Discord `#project-showroom` | Kongpob | Done by **Sat 5 Dec**; checklist in `docs/team/submission_checklist.md` all ticked |
 
 ## Who owns what
 
@@ -86,7 +86,7 @@ another pair.
 | Places | Nontapat Intarasuksri + Kongpob Saengkaew | `scraping/osm.py`, `notebooks/05_places.ipynb` | finding 2 (3 min) |
 | Dashboard (steward) | Tanakrit Soontornwetchaphong | `dashboard/app.py`, `analysis/style.py` | live demo (2.5 min) |
 | Complaints | Tanakrit Soontornwetchaphong + Khetsopon Krongyhut | `scraping/traffy.py`, `notebooks/06_complaints.ipynb` | finding 3 (3 min) |
-| Integrator | Kongpob Saengkaew | `docs/findings.md`, `docs/slides/`, `docs/video_script.md`, `docs/submission_checklist.md` | intro and wrap-up (1 min) |
+| Integrator | Kongpob Saengkaew | `docs/findings.md`, `docs/slides/`, `docs/video/video_script.md`, `docs/team/submission_checklist.md` | intro and wrap-up (1 min) |
 
 ## How we work on GitHub (after the all-clear)
 
