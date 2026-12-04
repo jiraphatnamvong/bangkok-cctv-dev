@@ -1,0 +1,1151 @@
+% Bangkok CCTV: how we did it, explained for someone who has never seen the project.
+% We follow ONE real photo (camera 75, Sat 29 Aug 2026, 12:00:47) through every step and show the real table rows.
+% Build (from docs/slides/beginner/):  tectonic beginner_slides.tex   (or: xelatex beginner_slides.tex, twice)
+% Figures: img/b_*.png come from make_figures.py in this folder; the other pictures are shared with the
+% notebooks (docs/figures/) and the main deck (docs/slides/img/). Fonts: Segoe UI, Consolas, Leelawadee UI (Windows).
+\documentclass[aspectratio=169,10pt,t]{beamer}
+\usepackage{fontspec}
+\setsansfont{Segoe UI}[BoldFont={Segoe UI Bold}]
+\setmonofont{Consolas}[Scale=0.95]
+\newfontfamily\black{Segoe UI Black}
+\newfontfamily\thaifont{Leelawadee UI}[Scale=0.95]
+\usepackage{booktabs,tikz,graphicx,array,listings,tabularx,colortbl}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\graphicspath{{img/}{../img/}{../../figures/}}
+
+% ---------------------------------------------------------------- palette
+\definecolor{ink}{HTML}{0B0B0B}\definecolor{ink2}{HTML}{52514E}\definecolor{ink3}{HTML}{8A8984}
+\definecolor{grid}{HTML}{E6E5E0}\definecolor{surface}{HTML}{FCFCFB}\definecolor{panel}{HTML}{F1F0EC}
+\definecolor{blue}{HTML}{2A78D6}\definecolor{orange}{HTML}{EB6834}\definecolor{aqua}{HTML}{1BAF7A}
+\definecolor{night}{HTML}{0D2A4A}\definecolor{purple}{HTML}{7A5BD0}\definecolor{red}{HTML}{D64545}
+\definecolor{gold}{HTML}{C9A227}
+\setbeamercolor{background canvas}{bg=surface}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=blue}
+\setbeamercolor{alerted text}{fg=orange}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\color{orange}\rule[0.22em]{0.4em}{0.4em}}
+\setbeamertemplate{itemize subitem}{\color{ink3}–}
+\setbeamertemplate{enumerate items}{\color{orange}\bfseries\insertenumlabel.}
+\setbeamersize{text margin left=0.7cm, text margin right=0.7cm}
+\setlength{\leftmargini}{1.1em}
+
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}{\usebeamercolor[fg]{frametitle}\fontsize{14}{16}\selectfont\bfseries\insertframetitle}\par
+  \ifx\insertframesubtitle\empty\else\vspace{0.1em}{\color{ink2}\footnotesize\insertframesubtitle}\par\fi
+  \vspace{-0.1em}}
+\setbeamertemplate{footline}{%
+  \hspace{0.7cm}{\tiny\color{ink3}Bangkok CCTV · how we did it\ifx\insertsection\empty\else\ · {\color{orange}\insertsection}\fi}%
+  \hfill{\tiny\color{ink3}\insertframenumber}\hspace{0.7cm}\vspace{0.45em}}
+
+% ---------------------------------------------------------------- helpers
+\newcommand{\f}[1]{\leavevmode{\ttfamily\color{night}#1}}            % file, table or column name
+\newcommand{\thai}[1]{{\thaifont #1}}
+\newcommand{\smallnote}[1]{{\color{ink2}\footnotesize #1}}
+\newcommand{\key}[1]{{\bfseries\color{orange}#1}}
+\newcommand{\why}[1]{\par\vspace{0.35em}{\setlength\fboxsep{4pt}\colorbox{panel}{\parbox{\dimexpr\linewidth-8pt}{\raggedright\footnotesize #1}}}}
+\newcommand{\newword}[2]{\par\vspace{0.35em}{\setlength\fboxsep{4pt}\colorbox{blue!7}{\parbox{\dimexpr\linewidth-8pt}{\raggedright\footnotesize{\color{blue}\textbf{New word: #1}}\enspace #2}}}}
+\newcommand{\hl}[2]{{\setlength\fboxsep{1.5pt}\colorbox{#1!16}{\strut #2}}}
+\renewcommand{\arraystretch}{1.12}
+\hyphenpenalty=10000 \exhyphenpenalty=10000
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+\lstset{basicstyle=\ttfamily\scriptsize\color{ink}, keywordstyle=\color{blue}, commentstyle=\color{ink3},
+  stringstyle=\color{orange!85!black}, backgroundcolor=\color{panel}, frame=none, xleftmargin=4pt,
+  framexleftmargin=4pt, aboveskip=3pt, belowskip=3pt, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, language=Python, upquote=true}
+
+\tikzset{
+  jb/.style={draw=#1, fill=white, rounded corners=3pt, line width=1pt, align=left, font=\scriptsize,
+    minimum height=1.55cm, text width=3.05cm, inner sep=4pt, anchor=north west},
+  arr/.style={-{Stealth[length=2mm]}, ink3, line width=0.9pt},
+  s/.style={draw=#1, fill=white, rounded corners=3pt, line width=1pt, align=center, font=\scriptsize,
+    minimum height=0.8cm, text width=1.75cm},
+  tb/.style={draw=#1, fill=#1!6, rounded corners=2pt, line width=0.8pt, align=left, font=\tiny\ttfamily,
+    inner sep=3pt, anchor=north west}}
+
+\begin{document}
+
+% ============================================================== title
+{\setbeamercolor{background canvas}{bg=night}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=east, opacity=0.35] at (current page.east) {\includegraphics[height=\paperheight]{title_bg.jpg}};
+  \fill[night, opacity=0.6] (current page.south west) rectangle (current page.north east);
+\end{tikzpicture}
+\color{white}\vspace{1em}
+{\tiny\color{white!75!night}2110403 DATA SCIENCE AND DATA ENGINEERING · 2026/1 · PROJECT WALKTHROUGH\par}\vspace{0.8em}
+{\black\fontsize{25}{30}\selectfont How we did it,\\one photo at a time\par}\vspace{0.5em}
+{\fontsize{13}{16}\selectfont\bfseries\color{orange} From 61,319 Bangkok traffic-camera photos\\to answers and a dashboard\par}\vspace{1.4em}
+{\footnotesize\color{white!85!night}Written for someone who has never seen the project and has no data-science background.\\
+We follow one real photo through every step, and show the real data at each stop.\par}\vspace{1.4em}
+{\tiny\color{white!80!night}Jiraphat Namvong · Phatthapol Saksermkiat · Nontapat Intarasuksri ·
+Kongpob Saengkaew · Tanakrit Soontornwetchaphong · Khetsopon Krongyhut\par}
+\end{frame}}
+
+% ============================================================== how to read
+\begin{frame}{How to read this deck}
+\framesubtitle{One photo is our guide. Everything shown is real: copied from the project's own data files.}
+\begin{columns}[T]
+\column{0.47\textwidth}\footnotesize
+\textbf{What the project asked}
+\begin{enumerate}\setlength\itemsep{0.3em}
+\item How does Bangkok traffic rise and fall through the day?
+\item What happens to traffic when the road gets wet?
+\item Do the places around a camera, and the complaints citizens file, match what the cameras see?
+\end{enumerate}
+\vspace{0.4em}
+\textbf{How the deck works}
+\begin{itemize}\setlength\itemsep{0.25em}
+\item Each step of the work gets a few slides: \emph{what} we did, \emph{what the data looked like}, and \emph{why}.
+\item Blue boxes explain a \textbf{new word} the first time it appears.
+\item The \hl{orange}{orange} row in a table is always \textbf{our photo}.
+\end{itemize}
+\column{0.5\textwidth}
+\includegraphics[width=0.86\linewidth]{b_hero.png}
+\par\vspace{0.2em}\scriptsize
+\textbf{Our guide photo:} camera \textbf{75}, Saturday 29 August 2026, \textbf{12:00:47}.\\
+\color{ink2}A dry, cloudy noon on Narathiwas Road. Three hours later this road was wet.
+\end{columns}
+\end{frame}
+
+% ============================================================== the journey
+\begin{frame}{The whole journey on one page}
+\framesubtitle{Eight steps. Under each step: what we know about our photo once that step is done.}
+\vspace{0.3em}\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[jb=ink3] (a) at (0,0) {\textbf{The raw material}\\[0.15em]a folder of 61,319 JPEG photos + one camera list\\[0.15em]{\color{ink2}a photo, a file name}};
+  \node[jb=blue] (b) at (3.65,0) {\textbf{1 · Make a list}\\[0.15em]one row per photo: camera, time, size\\[0.15em]{\color{ink2}camera 75, Sat, 12:00:47}};
+  \node[jb=blue] (c) at (7.3,0) {\textbf{2 · Check quality}\\[0.15em]measure each photo, flag broken ones\\[0.15em]{\color{ink2}usable, daylight}};
+  \node[jb=blue] (d) at (10.95,0) {\textbf{3 · Count vehicles}\\[0.15em]a detection model draws boxes\\[0.15em]{\color{ink2}5 cars, 7 two-wheelers, 3 heavy}};
+  \node[jb=blue] (e) at (10.95,-2.2) {\textbf{3b · Wet or dry?}\\[0.15em]a picture-and-words model\\[0.15em]{\color{ink2}dry road (score 0.12)}};
+  \node[jb=aqua] (f) at (7.3,-2.2) {\textbf{4 · Download extra data}\\[0.15em]weather, places, complaints\\[0.15em]{\color{ink2}30 °C, 0.1 mm rain,\\11 bus stops nearby}};
+  \node[jb=orange] (g) at (3.65,-2.2) {\textbf{5 · Join}\\[0.15em]glue it all into one table\\[0.15em]{\color{ink2}one row, 60 columns}};
+  \node[jb=purple] (h) at (0,-2.2) {\textbf{6–8 · Analyse + show}\\[0.15em]statistics, charts, a dashboard\\[0.15em]{\color{ink2}7 \% quieter than normal}};
+  \draw[arr] (a.east) -- (b.west); \draw[arr] (b.east) -- (c.west); \draw[arr] (c.east) -- (d.west);
+  \draw[arr] (d.south) -- (e.north); \draw[arr] (e.west) -- (f.east); \draw[arr] (f.west) -- (g.east); \draw[arr] (g.west) -- (h.east);
+\end{tikzpicture}
+\par\vspace{0.6em}\raggedright\footnotesize
+\textcolor{blue}{\textbf{Blue}} steps work on the photos · \textcolor{aqua}{\textbf{green}} comes from the internet · \textcolor{orange}{\textbf{orange}} combines them · \textcolor{purple}{\textbf{purple}} is what people see.
+\why{\textbf{Why so many steps?} A photo is just coloured dots. Before anyone can ask ``does rain reduce motorbikes?'', each photo must become a row of numbers (how many motorbikes, is the road wet, what time, which camera). Steps 1–5 do that conversion; steps 6–8 use the numbers.}
+\end{frame}
+
+% ============================================================== raw material
+\section{The raw material}
+\begin{frame}{Meet camera 75}
+\framesubtitle{One of 100 traffic cameras run by the Bangkok city government (BMA)}
+\begin{columns}[T]
+\column{0.38\textwidth}
+\includegraphics[width=0.92\linewidth]{b_camera_map.png}
+\newword{latitude / longitude}{two numbers that pin a point on Earth: how far north of the equator, how far east. The map is just the cameras drawn at their latitude and longitude.}
+\column{0.59\textwidth}\footnotesize
+\textbf{What the course gave us}
+\begin{itemize}\setlength\itemsep{0.2em}
+\item Photos from \textbf{100 cameras}, Tue 25 – Mon 31 August 2026, 06:00 to 21:00.
+\item About \textbf{one photo every 10 minutes} per camera: \textbf{61,319 photos}, 1.6 GB.
+\item One small table describing the cameras.
+\end{itemize}
+\vspace{0.3em}
+\textbf{Camera 75}\\[0.2em]
+\begin{tabular}{@{}P{2.0cm}P{6.2cm}@{}}
+\toprule
+name (Thai) & \thai{แยกรัชดา-นราธิวาส-ด้านถนนนรา} \\
+name (English) & Under the overpass on Narathiwas Road \\
+looking at & traffic coming from the Sathu Pradit expressway junction \\
+position & 13.70057 °N, 100.5413 °E (south Bangkok, near Rama 3) \\
+photos & 614 in the week \\
+road & a major road, up to 5 lanes \\ \bottomrule
+\end{tabular}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What a photo looks like to a computer}
+\framesubtitle{A grid of numbers. Everything we do later is arithmetic on grids like this.}
+\vspace{0.1em}
+\centering\includegraphics[width=0.84\textwidth]{b_pixels.png}
+\par\vspace{0.2em}\raggedright
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\newword{pixel}{one tiny square of colour. Our photo is \textbf{352 pixels wide × 288 tall = 101,376 pixels}. That is small: a phone photo has about 12 million.}
+\column{0.46\textwidth}\footnotesize
+Each pixel really holds \textbf{three} numbers from 0 to 255 (red, green, blue). Above we show one brightness number per pixel to keep it readable. The whole photo file is only \textbf{29,498 bytes} (about 29 KB).
+\end{columns}
+\end{frame}
+
+\begin{frame}{One camera, one day: Saturday 29 August}
+\framesubtitle{8 of the 90 photos camera 75 took that day. Same view every time; only the traffic, light and weather change.}
+\vspace{0.1em}
+\centering\includegraphics[width=0.82\textwidth]{b_day_strip.png}
+\par\vspace{0.2em}\raggedright\footnotesize
+Look closely: the road is \textbf{dry until 14:00}, \textbf{wet from 15:10} (darker asphalt, reflections), and at 19:00 it is dark with headlights shining on the wet road.
+Our guide photo is the 12:00 one. Hold on to the 15:10 one: it comes back when we talk about rain.
+\end{frame}
+
+\begin{frame}{The only label a photo has is its file name}
+\framesubtitle{No spreadsheet says which camera or what time. We read it out of the name.}
+\vspace{0.4em}
+\centering
+{\setlength\fboxsep{5pt}\colorbox{white}{\small\ttfamily
+\hl{blue}{75}\_\hl{aqua}{\thai{แยกรัชดา-นราธิวาส-ด้านถนนนรา}}\_\hl{purple}{\thai{รถมาจากแยกด่วนสาธุประดิษฐ์}}\_\hl{orange}{20260829}\_\hl{red}{120047}.jpg}}
+\par\vspace{0.7em}\raggedright\footnotesize
+\begin{tabularx}{\textwidth}{@{}P{3.1cm}P{4.4cm}L@{}}
+\toprule
+part & means & how we use it \\ \midrule
+\hl{blue}{75} & camera number & which camera (matches the folder name 100 \% of the time) \\
+\hl{aqua}{\thai{แยกรัชดา-นราธิวาส-ด้านถนนนรา}} & ``Ratchada–Narathiwas junction, Nara road side'' & just a label; the camera list has it too \\
+\hl{purple}{\thai{รถมาจากแยกด่วน…}} & ``traffic coming from the Sathu Pradit expressway junction'' & just a label \\
+\hl{orange}{20260829} & year 2026, month 08, day 29 & the date → Saturday, weekend \\
+\hl{red}{120047} & 12 h 00 min 47 s & the time (Bangkok time) \\ \bottomrule
+\end{tabularx}
+\why{\textbf{The trap:} the Thai place names can themselves contain \f{\_} and \f{-}, so ``split at every underscore'' breaks. We read the camera number from the \textbf{start} and the date and time from the \textbf{end}, and treat whatever is in the middle as the label. This worked for all 61,319 names.}
+\end{frame}
+
+\begin{frame}{The second file: a table describing the cameras}
+\framesubtitle{\f{cctv\_info.csv}: 100 rows, one per camera}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\newword{table, row, column}{a table is a grid like a spreadsheet. Each \textbf{row} is one thing (here: one camera). Each \textbf{column} is one fact about it (its name, its latitude…). Almost all of this project is tables.}
+\newword{CSV}{``comma-separated values'': a plain-text file where each line is a row and commas separate the columns. Any program can open it.}
+\vspace{0.3em}
+\textbf{What we cleaned}
+\begin{itemize}\setlength\itemsep{0.2em}
+\item The very first row, camera 915, has the English name ``\textbf{connect BMAcctv}'': a placeholder, not a place. For such cameras we use the Thai name instead.
+\item The IP address column (the camera's network address) is not needed, so we dropped it.
+\end{itemize}
+\column{0.46\textwidth}\scriptsize
+\textbf{Camera 75's row}, turned sideways so it fits:\\[0.3em]
+\begin{tabular}{@{}l>{\ttfamily}P{3.5cm}@{}}
+\toprule
+\textbf{column} & \textbf{value} \\ \midrule
+\f{camera\_id} & 75 \\
+\f{location} & \thai{แยกรัชดา-นราธิวาส-ด้านถนนนรา} \\
+\f{location\_detail} & \thai{รถมาจากแยกด่วนสาธุประดิษฐ์} \\
+\f{location\_en} & Under the overpass on Narathiwas Road \\
+\f{location\_detail\_en} & From Duan Sathu Pradit Intersection \\
+\f{latitude} & 13.70057 \\
+\f{longitude} & 100.5413 \\
+\f{ip\_address} & {\color{ink3}10.112.128.26 (dropped)} \\
+\f{image\_count} & 614 \\ \bottomrule
+\end{tabular}
+\\[0.4em]\footnotesize
+\textbf{Why it matters:} it is the only file that says \emph{where} each camera is. Weather, places and complaints all need that (step 5, ``one row per camera'').
+\end{columns}
+\end{frame}
+
+% ============================================================== step 1
+\section{Step 1 · Make a list}
+\begin{frame}{Step 1 · Turn 61,319 files into one table: the catalogue}
+\framesubtitle{A program opens every file once and writes one row per photo. Here are 5 of the 61,319 rows.}
+\vspace{0.1em}\scriptsize\ttfamily
+\begin{tabular}{@{}llrrrlll@{}}
+\toprule
+\sffamily\bfseries image\_id & \sffamily\bfseries timestamp & \sffamily\bfseries file\_bytes & \sffamily\bfseries width & \sffamily\bfseries height & \sffamily\bfseries md5 (shortened) & \sffamily\bfseries dow & \sffamily\bfseries slot \\ \midrule
+75\_20260829\_114046 & 2026-08-29 11:40:46 & 29,043 & 352 & 288 & c67ebfa1… & Saturday & 11:40 \\
+75\_20260829\_115048 & 2026-08-29 11:50:48 & 28,686 & 352 & 288 & ce3f6cd2… & Saturday & 11:50 \\
+\rowcolor{orange!18}75\_20260829\_120047 & 2026-08-29 12:00:47 & 29,498 & 352 & 288 & cfabb157… & Saturday & 12:00 \\
+75\_20260829\_121046 & 2026-08-29 12:10:46 & 29,189 & 352 & 288 & 9d8de962… & Saturday & 12:10 \\
+75\_20260829\_122049 & 2026-08-29 12:20:49 & 31,151 & 352 & 288 & 1a09b651… & Saturday & 12:20 \\ \bottomrule
+\end{tabular}
+\sffamily\normalsize
+\par\vspace{0.5em}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\textbf{What the columns mean}
+\begin{itemize}\setlength\itemsep{0.2em}
+\item \f{image\_id}: camera + date + time. A short \textbf{name tag} for the photo. Every later table uses it, which is how tables find ``the same photo''.
+\item \f{file\_bytes}, \f{width}, \f{height}: size of the file and of the picture. A photo that is not 352 × 288 is suspicious (next step).
+\item \f{slot}: the time rounded down to 10 minutes, so photos from different cameras taken at 12:00:47 and 12:03:10 line up as ``12:00''.
+\end{itemize}
+\column{0.46\textwidth}\footnotesize
+\newword{MD5}{a 32-character fingerprint computed from every byte of a file (ours: \f{cfabb15779b17a152efa7541a72d008b}). Two identical files always get the same fingerprint, so a camera that keeps sending the same frozen picture is easy to spot.}
+\newword{Parquet}{the file type we save tables in. Like CSV, but it remembers that a column holds numbers or dates, and it is much faster and smaller.}
+\end{columns}
+\end{frame}
+
+% ============================================================== step 2
+\section{Step 2 · Check quality}
+\begin{frame}{Step 2 · Not every photo is usable}
+\framesubtitle{Cameras fail in a few typical ways. Real examples from the data:}
+\vspace{0.1em}
+\centering\includegraphics[width=0.78\textwidth]{01_broken_examples.png}
+\par\vspace{0.3em}\raggedright
+\begin{columns}[T]
+\column{0.6\textwidth}\scriptsize
+\textbf{Rows for four broken photos from camera 11} (all pure white):\\[0.2em]
+\tiny\ttfamily
+\begin{tabular}{@{}lrrlll@{}}
+\toprule
+\sffamily\bfseries image\_id & \sffamily\bfseries bright. & \sffamily\bfseries contrast & \sffamily\bfseries size & \sffamily\bfseries is\_blank & \sffamily\bfseries usable \\ \midrule
+11\_20260825\_071509 & 255 & 0 & 400x266 & True & {\color{red}False} \\
+11\_20260825\_083508 & 255 & 0 & 400x266 & True & {\color{red}False} \\
+11\_20260826\_074507 & 255 & 0 & 400x266 & True & {\color{red}False} \\
+11\_20260827\_072511 & 255 & 0 & 400x266 & True & {\color{red}False} \\ \bottomrule
+\end{tabular}
+\sffamily
+\column{0.36\textwidth}\footnotesize
+Brightness 255 means every pixel is pure white; contrast 0 means there is no variation at all. The size 400 × 266 is not this camera's normal size either. These are ``no signal'' pictures, not photos of a road.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Step 2 · How the computer measures a photo's quality}
+\framesubtitle{Every photo gets a handful of numbers. Here is how they are computed for our photo.}
+\vspace{0.1em}
+\centering\includegraphics[width=0.7\textwidth]{b_quality_measures.png}
+\par\vspace{0.2em}\raggedright
+\begin{columns}[T]
+\column{0.52\textwidth}\scriptsize
+\begin{tabular}{@{}P{1.4cm}P{3.3cm}rr@{}}
+\toprule
+measure & how & \textbf{ours} & wet 15:10 \\ \midrule
+brightness & average grey, 0–255 & \textbf{108.8} & 105.8 \\
+contrast & how spread out the greys are & \textbf{42.3} & 38.5 \\
+sharpness & strength of the edges & \textbf{4,751} & 3,431 \\
+glare & share of near-white pixels & \textbf{0.4 \%} & 0.1 \% \\ \bottomrule
+\end{tabular}
+\column{0.45\textwidth}\scriptsize
+\textbf{Flags.} A photo is \f{usable} only if none is raised:\\[0.2em]
+\begin{tabular}{@{}P{1.2cm}P{3.8cm}r@{}}
+\toprule
+flag & rule & photos \\ \midrule
+blank & almost no contrast & 504 \\
+odd size & not the camera's usual size & 537 \\
+corrupt & ≥ 5 \% flat bright-green & 49 \\
+frozen & same fingerprint as previous & 0 \\ \bottomrule
+\end{tabular}
+\end{columns}
+\vspace{0.2em}\footnotesize
+\textbf{Our photo: all flags False → usable, lighting ``day''.} Overall \key{60,766 of 61,319 photos (99.1 \%) are usable}. We never delete a bad photo: we mark it, so anyone can check what was left out and why.
+\end{frame}
+
+\begin{frame}{Step 2b · Is the file-name time right? Read the camera's clock}
+\framesubtitle{Most photos have a clock printed in the corner. A text-reading model (OCR) read it on 700 sample photos.}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\newword{OCR}{optical character recognition: software that turns the letters and digits in a picture into text.}
+\vspace{0.3em}
+The file name records when the \emph{downloading computer} saved the photo. The printed clock is the \emph{camera's} idea of the time. If they disagree a lot, which one is right?
+\vspace{0.4em}
+
+\begin{tabular}{@{}lr@{}}
+\toprule
+what OCR found & photos \\ \midrule
+could not read the clock (digits \textasciitilde8 px tall) & 436 \\
+agrees with the file name within 15 min & 218 \\
+off by 15 min or more & 30 \\
+wrong month & 8 \\
+wrong year & 8 \\ \bottomrule
+\end{tabular}
+\column{0.46\textwidth}\footnotesize
+\why{\textbf{Decision.} Of the clocks OCR could read, \textbf{83 \%} agree with the file name within 15 minutes, and some camera clocks are simply wrong (camera 212 thinks it is 1970). So we trust the \textbf{file name} for the time.\\[0.4em]
+This step is a \textbf{check}: it changes no numbers, it tells us whether our times can be trusted.}
+\vspace{0.4em}
+\smallnote{Also found while checking: the download program missed most photos on Thursday 27 August 06:00–09:00 for every camera, so we never compare whole days by simply adding up photos.}
+\end{columns}
+\end{frame}
+
+% ============================================================== step 3
+\section{Step 3 · Count vehicles}
+\begin{frame}{Step 3 · Counting vehicles with an object detector}
+\framesubtitle{We did not train anything. We used a ready-made model that others trained on hundreds of thousands of photos.}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\newword{model}{a program that learned a task from examples instead of being given rules. Nobody wrote ``a car has four wheels''; the model saw many labelled photos of cars.}
+\newword{object detector}{a model that takes a photo and returns a list of \textbf{boxes}. Each box has a \textbf{class} (``car'', ``person''…) and a \textbf{confidence} from 0 to 1: how sure the model is.}
+\vspace{0.3em}
+\textbf{The one we used:} \textbf{YOLO11x}, trained on the public COCO photo collection (80 kinds of everyday objects). We keep 6 classes: person, bicycle, car, motorcycle, bus, truck.
+\column{0.46\textwidth}\footnotesize
+\textbf{In practice}
+\begin{itemize}\setlength\itemsep{0.25em}
+\item It runs on a graphics card (GPU): \textasciitilde35 minutes for all 61,319 photos on a laptop GPU, hours without one.
+\item We save \textbf{every box with confidence ≥ 0.10}, even doubtful ones, in a table of \textbf{814,139 boxes}. The rules for which boxes count come afterwards, so changing a rule never means running the model again.
+\item Bigger is not always better: blowing a 352 × 288 photo up to 1280 pixels adds no detail and made the model call cars ``trucks''. We use its normal 640 size.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What the detector found in our photo}
+\framesubtitle{25 boxes with confidence ≥ 0.10, numbered from most to least sure}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\vspace{-0.3em}\includegraphics[height=6.15cm]{b_detect_boxes.png}
+\column{0.37\textwidth}\footnotesize
+\textbf{How to read it}\\[0.2em]
+\begin{tabular}{@{}ll@{}}
+\textcolor{blue}{\rule{0.9em}{0.9em}} & car \\
+\textcolor{aqua}{\rule{0.9em}{0.9em}} & bus or truck \\
+\textcolor{orange}{\rule{0.9em}{0.9em}} & motorcycle or bicycle \\
+\textcolor{purple}{\rule{0.9em}{0.9em}} & person \\
+\textcolor{ink3}{\rule[0.35em]{0.9em}{0.12em}\,\rule[0.35em]{0.3em}{0.12em}} & dropped: too unsure (white dashes) \\
+\end{tabular}
+\vspace{0.4em}
+\begin{itemize}\setlength\itemsep{0.25em}
+\item \textbf{19 boxes kept}, 6 dropped.
+\item Box 1 (the red bus) has confidence \textbf{0.93}: the model is nearly certain.
+\item Small, far or half-hidden things get low confidence: box 19 (a rider) has 0.16.
+\item Notice what it gets wrong: the scooters at the front have person boxes but their own bike boxes were too unsure (dashed). The next slides deal with this.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What the computer actually stores: one row per box}
+\framesubtitle{The 25 rows for our photo in the \f{boxes} table. x and y are pixel positions: x from the left edge, y from the top.}
+\vspace{0.1em}
+\begin{columns}[T]
+\column{0.49\textwidth}\tiny\ttfamily
+\begin{tabular}{@{}rlrrrrrrl@{}}
+\toprule
+\sffamily\bfseries \# & \sffamily\bfseries class & \sffamily\bfseries conf & \sffamily\bfseries x1 & \sffamily\bfseries y1 & \sffamily\bfseries x2 & \sffamily\bfseries y2 & \sffamily\bfseries area & \sffamily\bfseries kept \\ \midrule
+1 & bus & 0.931 & 166 & 93 & 226 & 203 & 6.5 \% & yes \\
+2 & truck & 0.923 & 124 & 108 & 170 & 198 & 4.1 \% & yes \\
+3 & car & 0.816 & 95 & 136 & 129 & 183 & 1.6 \% & yes \\
+4 & truck & 0.725 & 64 & 151 & 103 & 227 & 2.9 \% & yes \\
+5 & person & 0.606 & 175 & 200 & 190 & 227 & 0.4 \% & yes \\
+6 & car & 0.502 & 239 & 86 & 261 & 119 & & yes \\
+7 & person & 0.409 & 239 & 187 & 254 & 213 & & yes \\
+8 & person & 0.379 & 237 & 187 & 256 & 239 & & yes \\
+9 & person & 0.326 & 235 & 50 & 240 & 61 & & yes \\
+10 & bicycle & 0.309 & 239 & 211 & 251 & 245 & & yes \\
+11 & motorcycle & 0.289 & 236 & 158 & 249 & 187 & & yes \\
+12 & person & 0.281 & 236 & 148 & 249 & 169 & & yes \\
+13 & car & 0.267 & 223 & 38 & 232 & 49 & & yes \\ \bottomrule
+\end{tabular}
+\column{0.49\textwidth}\tiny\ttfamily
+\begin{tabular}{@{}rlrrrrrl@{}}
+\toprule
+\sffamily\bfseries \# & \sffamily\bfseries class & \sffamily\bfseries conf & \sffamily\bfseries x1 & \sffamily\bfseries y1 & \sffamily\bfseries x2 & \sffamily\bfseries y2 & \sffamily\bfseries kept \\ \midrule
+14 & person & 0.255 & 213 & 199 & 226 & 224 & yes \\
+15 & person & 0.255 & 173 & 221 & 188 & 263 & yes \\
+16 & car & 0.221 & 196 & 48 & 207 & 61 & yes \\
+17 & car & 0.201 & 185 & 72 & 206 & 94 & yes \\
+18 & person & 0.182 & 210 & 199 & 228 & 236 & yes \\
+19 & person & 0.163 & 236 & 158 & 249 & 187 & yes \\
+\color{ink3}20 & \color{ink3}bus & \color{ink3}0.159 & \color{ink3}189 & \color{ink3}60 & \color{ink3}211 & \color{ink3}86 & {\color{red}no} \\
+\color{ink3}21 & \color{ink3}car & \color{ink3}0.158 & \color{ink3}219 & \color{ink3}29 & \color{ink3}224 & \color{ink3}32 & {\color{red}no} \\
+\color{ink3}22 & \color{ink3}motorcycle & \color{ink3}0.158 & \color{ink3}209 & \color{ink3}224 & \color{ink3}226 & \color{ink3}262 & {\color{red}no} \\
+\color{ink3}23 & \color{ink3}car & \color{ink3}0.135 & \color{ink3}116 & \color{ink3}117 & \color{ink3}134 & \color{ink3}148 & {\color{red}no} \\
+\color{ink3}24 & \color{ink3}motorcycle & \color{ink3}0.104 & \color{ink3}174 & \color{ink3}225 & \color{ink3}187 & \color{ink3}266 & {\color{red}no} \\
+\color{ink3}25 & \color{ink3}person & \color{ink3}0.102 & \color{ink3}238 & \color{ink3}144 & \color{ink3}247 & \color{ink3}156 & {\color{red}no} \\ \bottomrule
+\end{tabular}
+\sffamily\vspace{0.6em}\par\footnotesize
+\textbf{Reading row 1:} a bus, 93 \% sure, whose box runs from pixel (166, 93) at the top-left to (226, 203) at the bottom-right. It covers \textbf{6.5 \%} of the photo (\f{area}).\\[0.3em]
+\smallnote{The real file also has the \f{image\_id} on every row; positions are rounded here.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{From boxes to counts, rules 1 and 2}
+\framesubtitle{Three rules turn the 25 rows into counts; each fixes a mistake typical of Bangkok photos}
+\begin{columns}[T]
+\column{0.48\textwidth}\footnotesize
+\textbf{Rule 1 · Ignore unsure boxes}\\[0.2em]
+Keep vehicles with confidence \textbf{≥ 0.20} and persons with \textbf{≥ 0.15}. Below that, boxes are mostly mistakes.\\[0.3em]
+In our photo this drops rows 20–25 (all below 0.16). Row 20, for example, is a ``bus'' at 0.159 drawn around a vehicle far up the road.\\[0.3em]
+\smallnote{Why not the usual 0.25? Our photos are small and blurry, so real but distant vehicles often score 0.20–0.25. We tested 0.15–0.25: the results barely move.}
+\column{0.48\textwidth}\footnotesize
+\textbf{Rule 2 · A small ``truck'' is a pickup, so count it as a car}\\[0.2em]
+The model learned from photos where pickups are rare, so it calls Thailand's many pickups and vans ``truck''. If a truck box covers \textbf{less than 2 \% of the photo}, we count it as a car.\\[0.3em]
+\begin{tabular}{@{}lllr@{}}
+\toprule
+row & class & what it is & area \\ \midrule
+2 & truck & white box truck & 4.1 \% → \textbf{heavy} \\
+4 & truck & blue passenger vehicle & 2.9 \% → \textbf{heavy} \\ \bottomrule
+\end{tabular}
+\\[0.3em]
+Both are big enough to stay heavy vehicles. Across all photos, without this rule heavy vehicles were counted about \textbf{3 times} too often.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Rule 3 · Count the rider when the bike is missed}
+\framesubtitle{In small photos the model often finds the \emph{person} on a motorbike but not the motorbike itself}
+\begin{columns}[T]
+\column{0.38\textwidth}
+\vspace{-0.2em}\includegraphics[height=6.15cm]{b_riders.png}
+\column{0.59\textwidth}\footnotesize
+\textbf{The rule:} a person whose box centre falls on or just above a kept bike is that bike's rider (counted once, as the bike). Every \textbf{other} person counts as \textbf{one extra two-wheeler}.\\[0.4em]
+\begin{tabular}{@{}P{2.7cm}P{4.6cm}@{}}
+\toprule
+persons & decision \\ \midrule
+\textcolor{ink3}{\textbf{7, 8}} & sit on bike 10 → its riders, not extra \\
+\textcolor{ink3}{\textbf{12, 19}} & sit on motorbike 11 → its riders, not extra \\
+\textcolor{purple}{\textbf{5, 9, 14, 15, 18}} & no kept bike under them → \textbf{+5 two-wheelers} \\ \bottomrule
+\end{tabular}
+\\[0.4em]
+So two-wheelers = 2 bikes (10, 11) + 5 lone riders = \key{7}.
+\why{\textbf{Honest check against the picture.} Persons 14 and 18 are two boxes on the \emph{same} rider, and 5 and 15 are one rider on one scooter (the scooter's own box, 24, scored only 0.10). Person 9 is far up the road. A human would say about \textbf{5} two-wheelers; the rule says 7. The rule fixes far more misses than it adds, but counts are approximate, which is why step 3 ends with a hand-count test.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{From 25 boxes to one row of counts}
+\framesubtitle{The \f{detections} table has one row per photo. This is our photo's row.}
+\begin{columns}[T]
+\column{0.44\textwidth}\scriptsize
+\begin{tabular}{@{}l>{\ttfamily}rP{3.0cm}@{}}
+\toprule
+\textbf{column} & \textbf{value} & \textbf{where it comes from} \\ \midrule
+\f{n\_car} & 5 & rows 3, 6, 13, 16, 17 \\
+\f{n\_motorcycle} & 1 & row 11 \\
+\f{n\_bicycle} & 1 & row 10 \\
+\f{n\_person} & 9 & rows 5, 7, 8, 9, 12, 14, 15, 18, 19 \\
+\f{n\_rider\_only} & 5 & rule 3 \\
+\f{n\_two\_wheeler} & 7 & 1 + 1 + 5 \\
+\f{n\_bus} & 1 & row 1 \\
+\f{n\_truck} & 2 & rows 2, 4 \\
+\f{n\_heavy} & 3 & bus + big trucks \\
+\f{n\_vehicles} & 15 & 5 + 7 + 3 \\
+\rowcolor{orange!18}\f{pcu} & 13.31 & see right \\
+\f{vehicle\_area\_frac} & 0.172 & 17 \% of the photo is vehicles \\ \bottomrule
+\end{tabular}
+\column{0.53\textwidth}\footnotesize
+\newword{PCU}{``passenger car unit'', the road engineer's way to add up different vehicles by how much road they take. A car = 1. A bus or truck = 2 (it takes the space of about two cars). A motorbike = 0.33.}
+\vspace{0.5em}
+\textbf{Our photo's PCU:}\\[0.3em]
+{\small
+\begin{tabular}{@{}lrcrcr@{}}
+cars & 5 & × & 1 & = & 5.00 \\
+two-wheelers & 7 & × & 0.33 & = & 2.31 \\
+heavy & 3 & × & 2 & = & 6.00 \\ \midrule
+\textbf{total} & & & & & \key{13.31} \\
+\end{tabular}}
+\\[0.6em]
+One number per photo that says ``how full is the road''. The analysis uses it everywhere.
+\end{columns}
+\end{frame}
+
+\begin{frame}{How good are the counts? We counted 39 photos by hand}
+\framesubtitle{40 random photos (24 day, 8 twilight, 8 night) from 33 cameras; one turned out corrupted, so 39}
+\vspace{0.3em}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+average per photo & human & model & ranking agreement \\ \midrule
+Cars & 10.3 & 7.8 & \key{0.86} \\
+Motorbikes & 5.7 & 2.5 & 0.41 \\
+Buses \& trucks & 0.64 & 0.62 & 0.44 \\
+All vehicles & 16.7 & 10.9 & 0.69 \\ \bottomrule
+\end{tabular}
+\par\vspace{0.5em}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+light & photos & model found \\ \midrule
+day & 24 & 64 \% of what the human counted \\
+twilight & 7 & 81 \% \\
+night & 8 & 52 \% \\ \bottomrule
+\end{tabular}
+\column{0.46\textwidth}\footnotesize
+\newword{ranking agreement (Spearman's ρ, ``rho'')}{sort the 39 photos from quietest to busiest twice, once by the human's count and once by the model's. ρ = 1 means the same order, 0 means no relation. 0.86 for cars means the model orders photos almost like a human does.}
+\vspace{0.3em}
+\textbf{What this means for us}
+\begin{itemize}\setlength\itemsep{0.2em}
+\item The model \textbf{misses} small, far vehicles, so the counts are \textbf{lower than reality}.
+\item But it \textbf{ranks} busy and quiet moments well, and every analysis compares a camera with itself (busier or quieter than \emph{its} normal), which only needs the ranking.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ============================================================== step 3b
+\section{Step 3b · Wet or dry}
+\begin{frame}{Step 3b · Is the road wet? Ask a picture-and-words model}
+\framesubtitle{Same camera, same Saturday: our photo at 12:00 and the photo at 15:10}
+\begin{columns}[T]
+\column{0.27\textwidth}
+\includegraphics[height=2.5cm]{b_hero.png}\par
+{\scriptsize 12:00 · \f{p\_wet} = \textbf{0.12} → dry}\par\vspace{0.3em}
+\includegraphics[height=2.5cm]{b_wet.png}\par
+{\scriptsize 15:10 · \f{p\_wet} = \textbf{0.86} → wet}
+\column{0.7\textwidth}\footnotesize
+\newword{CLIP}{a model trained on about 2 billion pictures with their captions. Give it a photo and some sentences, and it scores how well each sentence describes the photo. No training needed for a new question.}
+\vspace{0.2em}
+\textbf{We gave it 4 ``wet'' and 4 ``dry'' sentences}, for example:\\[0.15em]
+{\scriptsize
+\hl{blue}{a traffic camera photo of a wet road in the rain} \enspace vs \enspace \hl{ink3}{a traffic camera photo of a dry road on a clear day}}
+\\[0.3em]
+For each pair CLIP says how likely ``wet'' is compared with ``dry''; the average of the 4 pairs is \f{p\_wet}, from 0 (surely dry) to 1 (surely wet).\\[0.3em]
+\textbf{Wet if} \f{p\_wet} \textbf{> 0.5} in daylight, \textbf{> 0.65} at dusk and night (street lights reflect even on dry roads).
+\why{\textbf{Did it work?} One of us labelled 36 photos wet or dry without seeing the scores. \textbf{AUC 0.96}: take one wet and one dry photo at random; 96 times in 100, CLIP gives the wet one the higher score. When it says ``wet'' it is right 94 \% of the time.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Why we didn't just use the weather data}
+\framesubtitle{Camera 75 on Saturday 29 August: the downloaded weather against what the photos show}
+\begin{columns}[T]
+\column{0.64\textwidth}
+\vspace{-0.3em}\includegraphics[width=\linewidth]{b_rain_day.png}
+\column{0.33\textwidth}\footnotesize
+\textbf{A.} The weather service says it rained at \textbf{08:00} (4.1 mm) and \textbf{13:00} (5.0 mm). But the photos at those times show a \textbf{dry} road.\\[0.4em]
+\textbf{B.} CLIP sees the road turn wet at \textbf{15:00} and stay wet all evening (shaded).\\[0.4em]
+\textbf{C.} After 15:00 the \textcolor{orange}{\textbf{motorbikes}} almost vanish (0–1 per photo, against up to 13 in the morning), while \textcolor{blue}{\textbf{cars}} keep coming.
+\why{The weather data comes from a \textbf{computer model}, not a rain gauge at this junction. It spreads storms out into drizzle: it calls 25 \% of all hours ``rainy''. The photo itself is the best evidence that \emph{this} road is wet \emph{now}.}
+\end{columns}
+\end{frame}
+
+% ============================================================== step 4
+\section{Step 4 · Download extra data}
+\begin{frame}[fragile]{Step 4 · Adding data from the internet}
+\framesubtitle{The course required at least three extra sources collected by us (``scraping''). We used four, all free and public.}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\newword{API}{a web address that answers with \textbf{data} instead of a web page. You put your question in the address; a program reads the answer.}
+\vspace{0.3em}
+\textbf{Example: ask Open-Meteo for the rain at camera 75's square}\\[0.15em]
+\begin{lstlisting}[language={}]
+https://archive-api.open-meteo.com/v1/archive
+  ?latitude=13.70&longitude=100.55
+  &start_date=2026-08-29&end_date=2026-08-29
+  &hourly=precipitation,temperature_2m
+\end{lstlisting}
+\textbf{The answer} (shortened), one value per hour:
+\begin{lstlisting}[language={}]
+{"hourly": {"time": [..., "2026-08-29T12:00", ...],
+            "precipitation": [..., 0.1, ...],
+            "temperature_2m": [..., 30.0, ...]}}
+\end{lstlisting}
+Our program turns answers like this into a table.
+\column{0.46\textwidth}\scriptsize
+\begin{tabular}{@{}P{2.15cm}P{3.6cm}@{}}
+\toprule
+\textbf{source} & \textbf{what we took} \\ \midrule
+\textcolor{aqua}{\textbf{1}} Open-Meteo weather & rain, temperature, humidity, cloud, every hour \\
+\textcolor{aqua}{\textbf{2}} Open-Meteo air quality & PM2.5 dust, air quality index, every hour \\
+\textcolor{aqua}{\textbf{3}} OpenStreetMap & bus stops, malls, schools, temples… and the type of road \\
+\textcolor{aqua}{\textbf{4}} Traffy Fondue & 46,246 complaints filed by Bangkok residents \\ \bottomrule
+\end{tabular}
+\\[0.5em]
+\footnotesize We downloaded \textbf{11 Aug – 14 Sep 2026}: the photo week plus two weeks either side, so we can see if the photo week was unusual.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Weather and air for our photo}
+\framesubtitle{The 100 cameras fall into 11 squares of 0.05° (about 5 km); one download per square}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\textbf{Weather row} for square \f{13.7\_100.55}, 29 Aug, 12:00\\[0.2em]
+\begin{tabular}{@{}l>{\ttfamily}rP{2.8cm}@{}}
+\toprule
+\textbf{column} & \textbf{value} & \textbf{meaning} \\ \midrule
+\f{precipitation} & 0.1 & mm of rain in that hour \\
+\f{rain\_last3h} & 0.4 & mm in the last 3 hours (we add this) \\
+\f{is\_rain} & False & we call ≥ 0.5 mm/h rain \\
+\f{temperature\_2m} & 30.0 & °C, 2 m above ground \\
+\f{relative\_humidity\_2m} & 76 & \% \\
+\f{cloud\_cover} & 100 & \% of the sky \\
+\f{weather\_code} & 51 & international code for light drizzle \\ \bottomrule
+\end{tabular}
+\\[0.4em]
+\smallnote{84,000 weather rows in total: 100 cameras × 35 days × 24 hours (each camera gets its square's values).}
+\column{0.46\textwidth}\footnotesize
+\textbf{Air-quality row}, 29 Aug, 12:00 (one for the whole city)\\[0.2em]
+\begin{tabular}{@{}l>{\ttfamily}rP{2.5cm}@{}}
+\toprule
+\f{pm2\_5} & 2.6 & fine dust, µg/m³ \\
+\f{us\_aqi} & 20 & air quality index; under 50 = good \\ \bottomrule
+\end{tabular}
+\\[0.6em]
+\why{\textbf{Why only one download per square?} 100 requests for nearly the same spot would just repeat the same numbers, and the free service limits how often you may ask. A small lookup table remembers which square each camera belongs to.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What is around camera 75? OpenStreetMap}
+\framesubtitle{A free world map drawn by volunteers. Its Overpass API answers questions like ``all bus stops in this box''.}
+\begin{columns}[T]
+\column{0.42\textwidth}
+\vspace{-0.3em}\includegraphics[width=\linewidth]{b_places.png}
+\column{0.55\textwidth}\footnotesize
+\textbf{Within 500 m of camera 75} (the dashed circle):\\[0.2em]
+\begin{tabular}{@{}lrP{3.6cm}@{}}
+\toprule
+place type & count & nearest \\ \midrule
+bus stops & 11 & ``Thanon Chan Tai'', 45 m \\
+malls & 2 & The Up Rama 3, 94 m; Central Rama 3, 498 m \\
+temples & 2 & Wat Pho Maen Khunaram, 182 m \\
+fuel stations & 2 & Caltex 173 m, Shell 278 m \\
+offices & 3 & 238 m \\
+markets & 1 & 479 m \\
+schools, rail stations & 0 & 605 m, 2,012 m \\ \bottomrule
+\end{tabular}
+\\[0.4em]
+Road type under the camera: \textbf{motorway class}, up to \textbf{5 lanes}.\\[0.3em]
+\smallnote{City-wide we downloaded \textbf{7,682 places} of 11 types (3,031 are bus stops). Distances use the haversine formula: straight-line distance on the curved Earth.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Complaints near camera 75: Traffy Fondue}
+\framesubtitle{Traffy Fondue is Bangkok's public app for reporting problems: a photo, a GPS point and a short text}
+\begin{columns}[T]
+\column{0.36\textwidth}
+\vspace{-0.3em}\includegraphics[width=\linewidth]{b_complaints.png}
+\par\scriptsize Within 500 m, 11 Aug – 14 Sep: \textbf{65 complaints}, \textcolor{red}{\textbf{25}} about roads or traffic.
+\column{0.61\textwidth}\scriptsize
+\textbf{Four real complaints from inside the circle}\\[0.2em]
+\begin{tabular}{@{}P{1.5cm}P{4.6cm}P{1.75cm}@{}}
+\toprule
+\textbf{ticket, date} & \textbf{what was written (shortened) → in English} & \textbf{outcome} \\ \midrule
+2026-3EPP2D\newline 15 Aug, 06:50 & \thai{พบไฟสัญญาณจราจรดับชำรุด} … \thai{ใกล้กับห้างสรรพสินค้า ดิอัพ}\newline → traffic light out of order, near The Up mall & fixed in 102.5 h; 9 m from the camera \\[0.2em]
+2026-6C8BLX\newline 19 Aug, 19:44 & \thai{รถแท็งก์บรรทุกก๊าซ} … \thai{ในช่วงเวลาห้ามวิ่ง}\newline → gas tanker driving during banned hours, Rama 3 Rd & forwarded \\[0.2em]
+2026-9U7KJ7\newline 27 Aug, 08:33 & \thai{ขับรถมอไซค์ ย้อนศร}\newline → motorbikes riding against the traffic & forwarded \\[0.2em]
+2026-T3R2W2\newline 2 Sep, 22:21 & \thai{ไฟแดงตรงแยกนราธิวาสรัชดาหันผิดข้าง}\newline → the red light at the Narathiwas–Ratchada junction faces the wrong way & fixed in 34.6 h; 53 m away \\ \bottomrule
+\end{tabular}
+\\[0.4em]
+\scriptsize Thai category labels (\thai{ผิดกฎจราจร} = traffic violation) become yes/no columns: \f{is\_traffic}, \f{is\_violation}, \f{is\_flood}.
+\end{columns}
+\end{frame}
+
+\begin{frame}{What went wrong while downloading, and the fixes}
+\framesubtitle{Real-world APIs are messy. Every fix below is in the code, so the next run just works.}
+\vspace{0.1em}\scriptsize
+\begin{tabularx}{\textwidth}{@{}P{2.0cm}LL@{}}
+\toprule
+\textbf{Source} & \textbf{Problem} & \textbf{Fix} \\ \midrule
+Open-Meteo & One request per camera = 100 almost identical requests & 11 squares, one request each \\[0.3em]
+OpenStreetMap & The free server rejects big questions and is often busy & Ask about small tiles, one place type at a time; \textbf{save every answer on disk}, so a failed run restarts where it stopped; wait minutes, not seconds, before retrying \\[0.3em]
+Traffy Fondue & The address \textbf{changed on 6 Nov 2026}; at most 300 rows per answer; the ``skip the first N rows'' option silently returned nothing & Use the new address; ask for \textbf{one day at a time}; stop when a page is short; remove duplicates by ticket number \\[0.3em]
+Traffy Fondue & Categories are free Thai labels, several per complaint & A list that maps each label to traffic / violation / flood \\[0.3em]
+All & Networks fail randomly & One shared helper retries up to 5 times, waiting longer each time \\
+\bottomrule
+\end{tabularx}
+\vspace{0.6em}\footnotesize
+Each source is saved as one Parquet table. Teammates get these files in a bundle and never need to download again, which matters because these APIs change.
+\end{frame}
+
+% ============================================================== step 5
+\section{Step 5 · Join}
+\begin{frame}{Step 5 · Joining tables through a shared column}
+\framesubtitle{All the facts about our photo sit in different tables. A join puts them side by side.}
+\vspace{0.3em}
+\centering
+\begin{tikzpicture}
+  \node[tb=blue] (t1) at (0,0) {\textbf{catalogue}\\[0.1em]image\_id\hspace{2.2em}timestamp\\\colorbox{orange!18}{75\_20260829\_120047}\ 2026-08-29 12:00:47\\75\_20260829\_121046\ 2026-08-29 12:10:46};
+  \node[tb=blue] (t2) at (0,-1.45) {\textbf{detections}\\[0.1em]image\_id\hspace{6.0em}pcu\\\colorbox{orange!18}{75\_20260829\_120047}\ \ 13.31\\75\_20260829\_121046\ \ 14.66};
+  \node[tb=aqua] (t3) at (0,-2.9) {\textbf{weather}\\[0.1em]camera\ hour\hspace{6em}rain\\75\hspace{2.1em}\colorbox{orange!18}{2026-08-29 12:00}\ 0.1};
+  \node[tb=orange] (r) at (7.2,-1.0) {\textbf{joined row}\\[0.1em]image\_id\hspace{5.4em}timestamp\hspace{5.8em}pcu\hspace{1.4em}rain\\\colorbox{orange!18}{75\_20260829\_120047\ 2026-08-29 12:00:47\ 13.31\ \ 0.1}};
+  \draw[arr] (t1.east) -- ++(0.6,0) |- (r.west);
+  \draw[arr] (t2.east) -- ++(0.6,0) |- (r.west);
+  \draw[arr] (t3.east) -- ++(0.6,0) |- (r.west);
+  \node[font=\tiny, text=ink2, align=left, anchor=north west] at (7.2,-2.1) {match on \textbf{image\_id}\\match on \textbf{camera + hour} (photo time rounded down to 12:00)};
+\end{tikzpicture}
+\par\vspace{0.1em}\raggedright\scriptsize
+\begin{tabularx}{\textwidth}{@{}P{3.6cm}L@{}}
+\toprule
+\textbf{table} & \textbf{how it is matched} \\ \midrule
+quality, counts, wet score & same \f{image\_id} → added to the photo's row \\
+weather & same camera (through its square) and same hour → added to the photo's row \\
+air quality & same hour → added to the photo's row \\
+places, complaints & everything within 500 m of the camera → counted \textbf{per camera}, kept in per-camera tables (two slides on) \\ \bottomrule
+\end{tabularx}
+\end{frame}
+
+\begin{frame}{Our photo after the join: one row with 60 columns}
+\framesubtitle{The \f{image\_features} table: 61,319 rows (one per photo) × 60 columns. A selection of our photo's row:}
+\vspace{0.1em}
+\begin{columns}[T]
+\column{0.32\textwidth}\scriptsize
+\textcolor{blue}{\textbf{from the file name}}\\[0.1em]
+\begin{tabular}{@{}l>{\ttfamily}r@{}}
+\f{camera\_id} & 75 \\
+\f{date} & 2026-08-29 \\
+\f{hour} & 12 \\
+\f{minute\_of\_day} & 720 \\
+\f{day\_type} & weekend \\
+\end{tabular}
+\\[0.3em]
+\textcolor{blue}{\textbf{from quality (step 2)}}\\[0.1em]
+\begin{tabular}{@{}l>{\ttfamily}r@{}}
+\f{brightness} & 108.8 \\
+\f{sharpness} & 4,751 \\
+\f{lighting} & day \\
+\f{usable} & True \\
+\end{tabular}
+\column{0.32\textwidth}\scriptsize
+\textcolor{blue}{\textbf{from detection (step 3)}}\\[0.1em]
+\begin{tabular}{@{}l>{\ttfamily}r@{}}
+\f{n\_car} & 5 \\
+\f{n\_two\_wheeler} & 7 \\
+\f{n\_heavy} & 3 \\
+\f{pcu} & 13.31 \\
+\f{pcu\_index} & 0.929 \\
+\f{pcu\_z} & −0.18 \\
+\end{tabular}
+\\[0.3em]
+\textcolor{blue}{\textbf{from CLIP (step 3b)}}\\[0.1em]
+\begin{tabular}{@{}l>{\ttfamily}r@{}}
+\f{p\_wet} & 0.120 \\
+\f{is\_wet} & False \\
+\end{tabular}
+\column{0.32\textwidth}\scriptsize
+\textcolor{aqua}{\textbf{from the internet (step 4)}}\\[0.1em]
+\begin{tabular}{@{}l>{\ttfamily}r@{}}
+\f{precipitation} & 0.1 \\
+\f{rain\_last3h} & 0.4 \\
+\f{temperature\_2m} & 30.0 \\
+\f{relative\_humidity\_2m} & 76 \\
+\f{cloud\_cover} & 100 \\
+\f{pm2\_5} & 2.6 \\
+\f{us\_aqi} & 20 \\
+\end{tabular}
+\\[0.4em]
+{\setlength\fboxsep{3pt}\colorbox{panel}{\parbox{\dimexpr\linewidth-6pt}{\raggedright\textbf{Not in this table:} the camera's name and position, places nearby and complaints. They are the same for every photo of a camera, so they live in per-camera tables (\f{cameras}, \f{camera\_summary}) and are joined on \f{camera\_id} only when needed.}}}
+\end{columns}
+\vspace{0.4em}\footnotesize
+A photo has become \textbf{a row of numbers}. From here on we never look at pixels again: every question is answered by filtering, grouping and averaging rows like this one.
+\end{frame}
+
+\begin{frame}{The other half: one row per camera}
+\framesubtitle{Facts shared by all 614 photos of a camera are stored once, in a 100-row table}
+\begin{columns}[T]
+\column{0.4\textwidth}\scriptsize
+\textbf{Camera 75's row in \f{camera\_summary}}\\(53 columns; a selection)\\[0.2em]
+\begin{tabular}{@{}l>{\ttfamily\raggedleft\arraybackslash}p{2.4cm}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textcolor{ink2}{from the camera list (\f{cctv\_info.csv})}} \\
+\f{name\_en} & \sffamily Under the overpass on Narathiwas Road \\
+\f{latitude} & 13.70057 \\
+\f{longitude} & 100.5413 \\[0.2em]
+\multicolumn{2}{@{}l}{\textcolor{ink2}{from OpenStreetMap (within 500 m)}} \\
+\f{n\_bus\_stop} & 11 \\
+\f{dist\_mall\_m} & 94 \\
+\f{road\_class} & motorway \\[0.2em]
+\multicolumn{2}{@{}l}{\textcolor{ink2}{from Traffy Fondue (within 500 m)}} \\
+\f{complaints\_all} & 65 \\
+\f{complaints\_traffic} & 25 \\[0.2em]
+\multicolumn{2}{@{}l}{\textcolor{ink2}{averaged from its photos (daytime)}} \\
+\f{mean\_pcu} & 15.0 \\
+\f{peak\_hour} & 8 \\ \bottomrule
+\end{tabular}
+\column{0.57\textwidth}\footnotesize
+\textbf{Where the camera list is used.} It is the only file that says \emph{where} each camera is. Every step that needs a place reads its latitude and longitude:\\[0.3em]
+\scriptsize
+\begin{tabular}{@{}P{1.9cm}P{6.1cm}@{}}
+\toprule
+step & what it needs the position for \\ \midrule
+4 · weather & which of the 11 weather squares the camera is in \\
+4 · places & which map tiles to download; what lies within 500 m; the road type under the camera \\
+5 · complaints & distance from the camera to each of the 46,246 complaints \\
+5 · summaries & name and position on the camera's row \\
+8 · dashboard & dots on the map; the camera's name when you point at it \\ \bottomrule
+\end{tabular}
+\why{\textbf{Why two kinds of table?} Copying ``11 bus stops'' into all 614 photo rows of camera 75 would store one fact 614 times. Once per camera is smaller and can't fall out of step. When an analysis needs both, it joins them on \f{camera\_id}.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Comparing a camera only with itself}
+\framesubtitle{Two columns of our photo's row, \f{pcu\_index} and \f{pcu\_z}, need explaining}
+\begin{columns}[T]
+\column{0.58\textwidth}
+\includegraphics[width=\linewidth]{b_index.png}
+\par\vspace{0.2em}\scriptsize\color{ink2}
+Bars: camera 75's average PCU in each hour on weekdays. Line: its normal level. ``index'' = bar ÷ line.
+\column{0.39\textwidth}\footnotesize
+\textbf{The problem:} one camera sees 200 m of a 5-lane road, another sees a narrow street. ``13 vehicles'' is a jam for one and quiet for the other.\\[0.3em]
+\textbf{The fix:} divide by the camera's own \emph{normal}.
+\newword{median}{sort all values and take the middle one: half are above, half below. The PCU values of camera 75's usable photos have median \textbf{14.32}.}
+\vspace{0.2em}
+\textbf{Our photo:}\\[0.15em]
+\f{pcu\_index} = 13.31 ÷ 14.32 = \key{0.93}\\
+\smallnote{→ 7 \% quieter than normal for this camera.}\\[0.25em]
+\f{pcu\_z} = (13.31 − mean 14.11) ÷ spread 4.37 = −0.18\\
+\smallnote{→ a hair below average. Same idea, different scale.}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Smaller tables made by grouping and averaging}
+\framesubtitle{Most charts don't need every photo. We also save summaries, and load everything into a small database.}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\textbf{\f{camera\_hourly}}: one row per camera × date × hour, the average of that hour's photos. Camera 75, 29 Aug, 12:00–12:59:\\[0.2em]
+\scriptsize\ttfamily
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+\sffamily photos & \sffamily cars & \sffamily two-wh. & \sffamily heavy & \sffamily pcu & \sffamily pcu\_index \\ \midrule
+6 & 9.83 & 5.17 & 1.50 & 14.54 & 1.015 \\ \bottomrule
+\end{tabular}
+\sffamily\footnotesize
+\\[0.5em]
+\textbf{\f{camera\_summary}}: one row per camera. Camera 75 in daytime:\\[0.2em]
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+average PCU per photo & 15.0 \\
+vehicle mix & 62 \% cars, 27 \% two-wheelers, 11 \% heavy \\
+busiest hour & 08:00 \\
+usable photos & 99.5 \% \\
+\end{tabular}
+\column{0.46\textwidth}\footnotesize
+\newword{SQL and DuckDB}{SQL is a language for asking questions of tables. DuckDB is a small database that runs SQL directly on our files.}
+\vspace{0.2em}
+The chart on the previous slide is exactly this question:
+\begin{lstlisting}[language=SQL]
+SELECT hour, AVG(pcu) AS avg_pcu
+FROM image_features
+WHERE camera_id = 75
+  AND usable AND day_type = 'weekday'
+GROUP BY hour
+ORDER BY hour;
+\end{lstlisting}
+\smallnote{``Take camera 75's usable weekday photos, put them in one pile per hour, and average each pile.''}
+\end{columns}
+\end{frame}
+
+% ============================================================== step 6
+\section{Step 6 · Automate}
+\begin{frame}{Step 6 · One command runs every step in the right order}
+\framesubtitle{A tool called Prefect runs the steps, waits for what each step needs, and retries downloads that fail}
+\vspace{0.2em}\centering
+\begin{tikzpicture}[node distance=0.35cm]
+  \node[s=blue] (i) {1 Make a list};
+  \node[s=blue, right=of i] (q) {2 Quality};
+  \node[s=blue, right=of q] (d) {3 Count\\\tiny (GPU)};
+  \node[s=blue, right=of d] (w) {3b Wet road\\\tiny (GPU)};
+  \node[s=orange, right=0.8cm of w, yshift=-0.7cm, minimum height=2.2cm] (j) {5 Join\\\tiny waits for all};
+  \node[s=aqua, below=0.7cm of q] (a1) {4 Weather};
+  \node[s=aqua, right=of a1] (a2) {4 Places};
+  \node[s=aqua, right=of a2] (a3) {4 Complaints};
+  \draw[arr] (i) -- (q); \draw[arr] (q) -- (d); \draw[arr] (d) -- (w); \draw[arr] (w.east) -- (w.east -| j.west);
+  \node[draw=aqua!70, dashed, rounded corners=4pt, fit=(a1)(a3), inner sep=4pt] (dl) {};
+  \node[font=\tiny, text=aqua!70!black, anchor=north] at (dl.south) {downloads, all at the same time};
+  \draw[arr] (i.south) |- (dl.west);
+  \draw[arr] (dl.east) -- (dl.east -| j.west);
+\end{tikzpicture}
+\par\vspace{0.6em}\raggedright
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\begin{itemize}\setlength\itemsep{0.25em}
+\item The downloads (green) run \textbf{at the same time} as the photo steps, because they don't need each other.
+\item Steps 3 and 3b run one after the other: they share the one graphics card.
+\item A failed download is tried again automatically after a minute or two.
+\end{itemize}
+\column{0.46\textwidth}\footnotesize
+\begin{itemize}\setlength\itemsep{0.25em}
+\item Every step can also run alone, which made it easy to split work between six people.
+\item The same plan also exists for Airflow, the tool the course teaches, which needs a Linux setup; Prefect runs as plain Python on our Windows laptops.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ============================================================== step 7 analysis
+\section{Step 7 · Analyse}
+\begin{frame}{Question 1 · How does traffic rise and fall through the day?}
+\framesubtitle{Average \f{pcu\_index} over all 100 cameras, every half hour. 1.0 = each camera's normal.}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\vspace{-0.2em}\includegraphics[width=\linewidth]{03_daily_rhythm.png}
+\column{0.37\textwidth}\footnotesize
+\textbf{How the chart is made}: take every usable photo's \f{pcu\_index}, put them in piles by half hour and weekday/weekend, and average each pile. The shaded band shows how uncertain each average is.\\[0.4em]
+\textbf{What it shows}
+\begin{itemize}\setlength\itemsep{0.2em}
+\item Weekdays: two rush hours, \textbf{07:00–07:30 (+35 \%)} and \textbf{17:00 (+54 \%)}.
+\item Weekends start late and have no evening rush.
+\item \textbf{90 \% of cameras} are quieter at weekends.
+\end{itemize}
+\smallnote{Camera 75 is a bit different: its busiest hour is 08:00 (index 1.27), and it stays busy all day.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Question 2 · What does a wet road change? A fair comparison}
+\framesubtitle{Comparing a wet 16:00 with a dry 08:00 would mix up the rain with the rush hour}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\textbf{So we only compare like with like:} same camera, same hour of day, same weekday/weekend. Each such group is a \textbf{cell}. We use a cell only if it has at least 3 wet and 3 dry photos.\\[0.4em]
+\textbf{Camera 75's cells} (two-wheelers per photo, weekdays):\\[0.2em]
+\scriptsize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+hour & dry photos & dry avg & wet photos & wet avg & wet ÷ dry \\ \midrule
+16:00 & 22 & 4.59 & 7 & 1.71 & 0.37 \\
+17:00 & 23 & 8.65 & 6 & 5.50 & 0.64 \\ \bottomrule
+\end{tabular}
+\\[0.4em]\footnotesize
+Camera 75's result: the average of the two ratios (on a log scale) = \key{0.49, i.e.\ −51 \%}.
+\column{0.46\textwidth}\footnotesize
+\why{\textbf{Why a log scale?} ``Half as many'' (0.5) and ``twice as many'' (2) should cancel out to ``no change''. A plain average gives 1.25; the average of their logarithms gives exactly 1. So we average logarithms and convert back.}
+\vspace{0.3em}
+\textbf{Then repeat for every camera.} 97 cameras had at least one usable cell (510 cells in all). Each camera gives one number like camera 75's −51 \%.\\[0.3em]
+Average of the 97 camera results: \key{−37 \% two-wheelers on a wet road}. 73 \% of cameras see a drop.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Question 2 · How sure can we be? The bootstrap interval}
+\framesubtitle{97 cameras is not infinite. Would a different set of cameras give a very different answer?}
+\begin{columns}[T]
+\column{0.47\textwidth}\footnotesize
+\newword{bootstrap}{pretend our 97 camera results are the whole world. Draw 97 of them at random, allowing repeats, and average. Do it \textbf{2,000 times}. The middle 95 \% of those 2,000 averages is the \textbf{95 \% interval}: the range the true answer most likely lies in.}
+\newword{p-value}{how surprising our result would be if rain changed nothing. For two-wheelers p ≈ 0.00000001: practically impossible by chance. (Wilcoxon test.)}
+\column{0.5\textwidth}\footnotesize
+\begin{tabular}{@{}lrl@{}}
+\toprule
+on a wet road & change & 95 \% interval \\ \midrule
+\textbf{Two-wheelers} & \key{−37 \%} & −46 \% to −27 \% \\
+Buses \& trucks & −18 \% & −28 \% to −7 \% \\
+Cars & −10 \% & −17 \% to −4 \% \\
+All traffic (PCU) & −9 \% & −15 \% to −4 \% \\
+\color{ink2}photo sharpness & \color{ink2}−4 \% & \color{ink2}−7 \% to −1 \% \\ \bottomrule
+\end{tabular}
+\why{\textbf{Is it just the camera seeing worse in the rain?} Then everything would drop by about the same amount. But photos get only 4 \% less sharp, cars (easy to see) drop only 10 \%, and two-wheelers drop \textbf{more than three times as much}. Most of the drop is real: riders stay off the road.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Question 2 · When exactly do the riders leave?}
+\framesubtitle{338 moments when a camera's road turned from dry to wet, lined up on that moment}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\vspace{-0.2em}\includegraphics[width=\linewidth]{04_rain_event_study.png}
+\column{0.37\textwidth}\footnotesize
+\textbf{How}: for each of the 338 moments, take the photos from an hour before to two hours after. Divide each count by that camera's normal dry count for that hour (1.0 = normal). Average in 20-minute steps.\\[0.4em]
+\textbf{What it shows}
+\begin{itemize}\setlength\itemsep{0.2em}
+\item In the first 20 minutes of a wet road, two-wheelers fall to \textbf{0.83× normal}.
+\item They drift back to normal after \textbf{about an hour}.
+\item Cars stay flat: rain doesn't add cars, it removes riders.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Question 3 · Do the surroundings shape traffic?}
+\framesubtitle{First we let the data sort the cameras into groups by the shape of their weekday}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\vspace{-0.2em}\includegraphics[width=\linewidth]{05_cluster_profiles.png}
+\column{0.42\textwidth}\footnotesize
+\newword{k-means}{describe each camera by its weekday traffic at each hour (15 numbers, each ÷ its daily average). k-means splits the cameras into k groups with similar curves; 3 groups separated best.}
+\vspace{0.2em}
+Camera 75 lands in \textbf{all-day busy roads} (71 cameras).\\[0.4em]
+\textbf{Then we tested the obvious stories} (decided before looking):
+\begin{itemize}\setlength\itemsep{0.15em}
+\item school nearby → sharper morning peak? \textbf{No.}
+\item mall or market nearby → busier weekends? \textbf{No.}
+\item more markets and bus stops → more motorbikes in the mix? \textbf{Yes} (ρ ≈ 0.35).
+\end{itemize}
+\smallnote{62 \% of cameras face a major road, where through-traffic drowns out what is next to it.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Question 3 · Do complaints match what the cameras see?}
+\framesubtitle{Comparing the Traffy Fondue complaints with the camera counts, using ranking agreement (ρ) again}
+\begin{columns}[T]
+\column{0.53\textwidth}
+\vspace{-0.2em}\includegraphics[width=\linewidth]{06_complaint_hours.png}
+\column{0.44\textwidth}\scriptsize
+\begin{tabular}{@{}P{3.9cm}rr@{}}
+\toprule
+comparison & ρ & p \\ \midrule
+hour of complaints vs hour of traffic & \key{0.56} & 0.02 \\
+busiest cameras vs traffic complaints within 500 m & 0.08 & 0.41 \\
+malls within 500 m vs traffic complaints & \key{0.51} & < 0.001 \\
+daily rain vs flooding complaints & 0.29 & 0.10 \\ \bottomrule
+\end{tabular}
+\\[0.4em]
+\textbf{When, yes:} people complain in the same rush hours the cameras show.\\[0.2em]
+\textbf{Where, no:} the busiest junctions do not get more complaints. Complaints follow \textbf{people}: malls, stations, markets.\\[0.2em]
+\smallnote{Camera 75 has two malls and 25 road/traffic complaints within 500 m.}
+\end{columns}
+\end{frame}
+
+% ============================================================== step 8 dashboard
+\section{Step 8 · Dashboard}
+\begin{frame}{Step 8 · The tables become an interactive website}
+\framesubtitle{Built with Streamlit, which turns a Python program into a web page. Anyone can explore without writing code.}
+\begin{columns}[T]
+\column{0.56\textwidth}
+{\setlength\fboxsep{0pt}\setlength\fboxrule{0.5pt}\fcolorbox{grid}{white}{\includegraphics[width=0.98\linewidth]{dashboard_overview.png}}}
+\column{0.41\textwidth}\footnotesize
+\textbf{6 tabs}: Overview · When: rain · Where: places · Does anyone notice? · Camera explorer · Data \& pipeline.\\[0.4em]
+\textbf{Filters} at the top (dates, hours, weekday/weekend, weather) re-draw the charts. The rain results always use every date, and say so on the page.\\[0.4em]
+\textbf{Nothing heavy happens when you open it.} It only reads the finished tables from step 5 and does the same grouping and averaging we saw with SQL. The heavy work (detection, CLIP) was done once, beforehand.\\[0.4em]
+\smallnote{The notebooks and the dashboard call the same analysis code, so their numbers always match.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Inside the dashboard: one photo, and the rain results}
+\framesubtitle{Left: the camera explorer shows any photo with its boxes and its row of numbers. Right: the rain tab.}
+\begin{columns}[T]
+\column{0.4\textwidth}
+{\setlength\fboxsep{0pt}\setlength\fboxrule{0.5pt}\fcolorbox{grid}{white}{\includegraphics[width=0.98\linewidth]{dashboard_camera.png}}}
+\par\vspace{0.2em}\scriptsize\color{ink2}Another camera, wet Saturday 16:15: the same steps as our photo, summed up under the picture.
+\column{0.57\textwidth}
+{\setlength\fboxsep{0pt}\setlength\fboxrule{0.5pt}\fcolorbox{grid}{white}{\includegraphics[width=0.98\linewidth]{dashboard_rain.jpg}}}
+\par\vspace{0.2em}\scriptsize\color{ink2}The rain tab: share of wet cameras hour by hour (the Saturday storm stands out), the fair comparison with its intervals, and the event study.
+\end{columns}
+\end{frame}
+
+% ============================================================== wrap-up
+\section{Wrap-up}
+\begin{frame}{The journey of one photo, in one table}
+\framesubtitle{Photo \f{75\_20260829\_120047}: what we knew about it after each step}
+\vspace{0.1em}\footnotesize
+\begin{tabularx}{\textwidth}{@{}P{3.0cm}LP{3.3cm}@{}}
+\toprule
+\textbf{step} & \textbf{what we learned about our photo} & \textbf{table} \\ \midrule
+the raw file & 101,376 pixels, a long Thai file name & \f{raw/cctv\_images/} \\
+1 · make a list & camera 75, Saturday 29 Aug, 12:00:47, 29,498 bytes, fingerprint \f{cfabb157…} & \f{image\_catalog} \\
+2 · check quality & brightness 109, sharpness 4,751, no flags → \textbf{usable}, daylight & \f{image\_quality} \\
+3 · count vehicles & 25 boxes → 19 kept → \textbf{5 cars, 7 two-wheelers, 3 heavy}, PCU 13.31 & \f{boxes}, \f{detections} \\
+3b · wet or dry & \f{p\_wet} 0.12 → \textbf{dry road} & \f{wetness} \\
+4 · download & 0.1 mm rain, 30 °C, cloudy, clean air; 11 bus stops and two malls within 500 m; 25 traffic complaints nearby & \f{external/…} \\
+5 · join & one row, 60 columns; \textbf{7 \% quieter than normal} for this camera & \f{image\_features} \\
+7 · analyse & one of the 61,319 points behind the city's daily traffic curve (question 1) & notebooks 03–06 \\
+8 · show & visible in the dashboard's camera explorer & \f{dashboard/app.py} \\ \bottomrule
+\end{tabularx}
+\end{frame}
+
+\begin{frame}{What these results cannot tell us}
+\framesubtitle{Every method has limits. These are ours.}
+\begin{columns}[T]
+\column{0.5\textwidth}\footnotesize
+\begin{itemize}\setlength\itemsep{0.4em}
+\item \textbf{One week} of photos (25–31 August), mostly daytime. Weekday vs weekend rests on just two weekend days.
+\item \textbf{Counts are too low}: the model finds about 64 \% of what a person counts in daylight, fewer at night. We only trust comparisons, not absolute numbers.
+\item \textbf{Hand checks are small}: 39 photos for counts and 36 for wet/dry, each labelled by one person.
+\end{itemize}
+\column{0.46\textwidth}\footnotesize
+\begin{itemize}\setlength\itemsep{0.4em}
+\item \textbf{Weather} comes from a computer model, not a rain gauge at the junction; that is why we used the photos.
+\item \textbf{Places and complaints} are counted in a 500 m circle. OpenStreetMap is better mapped in some districts than others, and complaints are whatever people chose to report.
+\item \textbf{Thursday 27 August, 06:00–09:00} is mostly missing.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Words used in this deck}
+\vspace{0.1em}\scriptsize
+\begin{columns}[T]
+\column{0.49\textwidth}
+\begin{tabularx}{\linewidth}{@{}P{2.0cm}L@{}}
+\toprule
+API & a web address that answers with data \\
+bootstrap & re-drawing the data at random many times to see how much a result could vary \\
+CLIP & a model that scores how well sentences describe a picture \\
+confidence & how sure a detector is about one box, 0 to 1 \\
+CSV / Parquet & file types for tables: plain text / fast and typed \\
+GPU & graphics card; runs models many times faster \\
+join & putting rows from two tables side by side through a shared column \\
+k-means & a method that sorts things into k groups of similar ones \\
+\bottomrule
+\end{tabularx}
+\column{0.49\textwidth}
+\begin{tabularx}{\linewidth}{@{}P{2.0cm}L@{}}
+\toprule
+median & the middle value once sorted \\
+model & a program that learned from examples \\
+OCR & reading text out of a picture \\
+p-value & how surprising a result would be if nothing were going on \\
+PCU & vehicles added up by road space: car 1, motorbike 0.33, bus or truck 2 \\
+\f{pcu\_index} & a photo's PCU ÷ its camera's median \\
+pixel & one tiny square of colour \\
+ρ (Spearman) & how well two lists agree on order, −1 to 1 \\
+SQL / DuckDB & a language for questions about tables / a small database \\
+\bottomrule
+\end{tabularx}
+\end{columns}
+\end{frame}
+
+{\setbeamercolor{background canvas}{bg=night}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]\color{white}\vspace{2em}
+{\black\fontsize{24}{28}\selectfont Questions?\par}\vspace{0.8em}
+{\footnotesize\color{white!85!night}In one sentence: a week of photos became a table of numbers, step by step;\\
+the numbers show Bangkok's rush hours, and that on a wet road about a third of the motorbikes disappear.\\[0.8em]
+Every number in this deck comes from the project's data files and \texttt{docs/findings.md}.\par}
+\end{frame}}
+
+\end{document}
