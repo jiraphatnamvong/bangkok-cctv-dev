@@ -20,6 +20,9 @@ data/BUNDLE_README.md
 *.pt
 models/
 
+# Raw screen recordings for the project video (large .mp4 files)
+video-clips/
+
 # Python / Jupyter
 .venv/
 __pycache__/
