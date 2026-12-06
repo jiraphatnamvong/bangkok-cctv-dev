@@ -2,6 +2,9 @@
 
 🎥 **Video:** https://youtu.be/FxtO_bqcZHg · 📁 **Drive folder:** https://drive.google.com/drive/folders/1j8XWw2UX437XTPW77ndVY3tc-1R8JJLD
 
+> ✅ **Status: complete.** Submitted on 6 Dec 2026: Drive link on MCV, video on YouTube, post in Discord #project-showroom.
+> See the [submission checklist](docs/team/submission_checklist.md).
+
 ![Meet the team: six human coaches directing three Claude models](docs/images/meet_the_team.jpg)
 
 DSDE 2110403 (2026/1) group project. We turn **61,319 raw BMA traffic-camera photos** (100 cameras,
