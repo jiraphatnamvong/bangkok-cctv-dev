@@ -11,7 +11,7 @@ If the graders can't open the YouTube or Drive link, the project scores **0**. T
 - [x] **Slides as PDF** — `docs/slides/slides.pdf` (rebuild: `python -X utf8 docs/slides/make_figures.py`, then `xelatex slides.tex` twice in `docs/slides/`)
 - [x] **Source code** — this repository, zipped without `data/` and `.venv/`
 - [x] **Google Drive folder**, sharing set to *Anyone with the link → Viewer* — link: https://drive.google.com/drive/folders/1j8XWw2UX437XTPW77ndVY3tc-1R8JJLD (created 4 Dec, already shared this way)
-- [ ] Drive link submitted on **MCV**
+- [x] Drive link submitted on **MCV** — submitted 6 Dec
 - [x] Video posted in Discord **#project-showroom** with a short description (below) — posted 6 Dec
 
 ## What goes in the Drive folder
