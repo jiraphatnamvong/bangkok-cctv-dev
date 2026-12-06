@@ -4,10 +4,10 @@ If the graders can't open the YouTube or Drive link, the project scores **0**. T
 
 ## Package (course requirements)
 
-- [ ] **Video** (≤ 15 min) on YouTube, Unlisted or Public — link: https://youtu.be/FxtO_bqcZHg
-  - [ ] covers the data and our extra sources
-  - [ ] covers each component with the diagram showing how they connect, plus results
-  - [ ] includes a demo
+- [x] **Video** (≤ 15 min) on YouTube, Unlisted or Public — link: https://youtu.be/FxtO_bqcZHg
+  - [x] covers the data and our extra sources
+  - [x] covers each component with the diagram showing how they connect, plus results
+  - [x] includes a demo
 - [x] **Slides as PDF** — `docs/slides/slides.pdf` (rebuild: `python -X utf8 docs/slides/make_figures.py`, then `xelatex slides.tex` twice in `docs/slides/`)
 - [x] **Source code** — this repository, zipped without `data/` and `.venv/`
 - [x] **Google Drive folder**, sharing set to *Anyone with the link → Viewer* — link: https://drive.google.com/drive/folders/1j8XWw2UX437XTPW77ndVY3tc-1R8JJLD (created 4 Dec, already shared this way)
