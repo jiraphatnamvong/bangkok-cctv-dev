@@ -12,7 +12,7 @@ If the graders can't open the YouTube or Drive link, the project scores **0**. T
 - [x] **Source code** — this repository, zipped without `data/` and `.venv/`
 - [x] **Google Drive folder**, sharing set to *Anyone with the link → Viewer* — link: https://drive.google.com/drive/folders/1j8XWw2UX437XTPW77ndVY3tc-1R8JJLD (created 4 Dec, already shared this way)
 - [ ] Drive link submitted on **MCV**
-- [ ] Video posted in Discord **#project-showroom** with a short description (below)
+- [x] Video posted in Discord **#project-showroom** with a short description (below) — posted 6 Dec
 
 ## What goes in the Drive folder
 
@@ -32,12 +32,25 @@ Make the zip from the repo root (PowerShell):
 Compress-Archive -Path pipeline, scraping, analysis, notebooks, dashboard, airflow, tools, docs, data/labels, README.md, requirements.txt, .gitignore -DestinationPath ../source_code.zip
 ```
 
-## Discord post (copy, then add the link)
+## Discord post (as posted in #project-showroom, 6 Dec)
 
-> **What makes Bangkok jam — and does anyone notice?** We turned 61,319 BMA CCTV photos into vehicle counts
-> (YOLO11) and joined them with rain, OpenStreetMap places and 46k Traffy Fondue complaints. Wet roads remove a
-> third of Bangkok's motorbikes within minutes; citizens complain during the rush hour, but where they complain
-> follows malls and stations, not the worst jams. 🎥 https://youtu.be/FxtO_bqcZHg
+```
+## fit_transform67 — What Makes Bangkok Jam? And Does Anyone Notice?
+
+We turned 61,319 Bangkok traffic-camera photos from 100 cameras into vehicle counts. We then combined them with weather, map and Traffy Fondue complaint data to find when and where Bangkok jams, and whether people notice.
+
+**Video:** https://youtu.be/FxtO_bqcZHg
+
+### Members
+- 6833029721 Jiraphat Namvong
+- 6833195121 Phatthapol Saksermkiat
+- 6833131021 Nontapat Intarasuksri
+- 6833009121 Kongpob Saengkaew
+- 6833103421 Tanakrit Soontornwetchaphong
+- 6833022221 Khetsopon Krongyhut
+```
+
+Attached image: `docs/slides/cover.png` (page 1 of `slides.pdf`, 1920 × 1080).
 
 ## Final checks (integrator)
 
